@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoopCube</title>
+<style>
+:root{--bg:#0f1220;--card:#1a1e33;--tx:#e8eaf6;--mu:#8b90b0;--ac:#6c8cff;--ok:#4cd97b;--er:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Segoe UI,Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px}
+h1{margin:0 0 4px;font-size:2rem;letter-spacing:1px}h1 span{color:var(--ac)}
+.sub{color:var(--mu);margin:0 0 16px;font-size:.9rem}
+.card{background:var(--card);border-radius:14px;padding:14px;width:100%;max-width:640px;margin-bottom:12px}
+input{width:100%;padding:12px;border-radius:10px;border:2px solid #2d3355;background:#11142a;color:var(--tx);font:1.05rem ui-monospace,Consolas,monospace}
+input:focus{outline:none;border-color:var(--ac)}
+#res{margin-top:10px;font-size:1.05rem}#res b{font-size:1.9rem;color:var(--ok)}#res.err{color:var(--er)}
+#algv{margin-top:8px;font:.95rem ui-monospace,Consolas,monospace;color:var(--mu);word-spacing:4px}
+#algv .d{color:var(--ac);font-weight:700}
+#stage{width:100%;max-width:640px;height:400px;perspective:1000px;position:relative;touch-action:none;cursor:grab;user-select:none;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1c2140,#0f1220);border-radius:14px;margin-bottom:12px}
+#stage:active{cursor:grabbing}
+#cube{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.f,.g{position:absolute;width:60px;height:60px;left:-30px;top:-30px}
+.f{border:3px solid #0a0a0a;border-radius:8px;backface-visibility:hidden}
+.g{border:2px solid rgba(0,0,0,.6);border-radius:8px;opacity:.8;pointer-events:none;transition:opacity .25s ease}
+.g.h{opacity:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:.85rem;color:var(--mu)}
+.row span{min-width:44px}
+button.sw{padding:5px 10px;font-size:.8rem;border:2px solid transparent;font-weight:600}
+button.sw.on{border-color:#fff}button.sw:disabled{opacity:.2;cursor:not-allowed}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{background:#2a3052;color:var(--tx);border:0;border-radius:10px;padding:10px 16px;font-size:.95rem;cursor:pointer}
+button:hover{background:#38406b}button.p{background:var(--ac);color:#fff;min-width:84px}
+#info{text-align:center;color:var(--mu);font-size:.85rem;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Loop<span>Cube</span></h1>
+<p class="sub">How many times until the cube returns to its starting state?</p>
+<div class="card">
+  <input id="alg" maxlength="400" value="R U R' U'" spellcheck="false" autocomplete="off" placeholder="Type an algorithm, e.g. R U R' U'">
+  <div id="res"></div>
+  <div id="algv"></div>
+  <div class="row"><span>Top</span><div id="swT" class="row" style="margin:0"></div></div>
+  <div class="row"><span>Front</span><div id="swF" class="row" style="margin:0"></div></div>
+</div>
+<div id="stage"><div id="cube"></div></div>
+<div class="card">
+  <div class="ctl">
+    <button id="bR">⟲ Restart</button>
+    <button id="bB">◀ Back</button>
+    <button id="bP" class="p">▶ Play</button>
+    <button id="bF">Forward ▶</button>
+    <button id="bS">Speed 1×</button>
+    <button id="bM">Play: Once</button>
+  </div>
+  <div id="info"></div>
+</div>
+<script>
+const S=60,G=52,N=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const CV=[['White',[0,1,0],'#f5f5f5'],['Yellow',[0,-1,0],'#fdd835'],['Green',[0,0,1],'#2e9e48'],['Blue',[0,0,-1],'#1e66d6'],['Red',[1,0,0],'#e53935'],['Orange',[-1,0,0],'#ff9800']];
+let topC=0,frontC=2;const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// [axis, layerLo, layerHi, quarterTurns for clockwise]
+const D={R:[0,1,1,-1],L:[0,-1,-1,1],U:[1,1,1,-1],D:[1,-1,-1,1],F:[2,1,1,-1],B:[2,-1,-1,1],
+M:[0,0,0,1],E:[1,0,0,1],S:[2,0,0,-1],r:[0,0,1,-1],l:[0,-1,0,1],u:[1,0,1,-1],d:[1,-1,0,1],f:[2,0,1,-1],b:[2,-1,0,1],
+x:[0,-1,1,-1],y:[1,-1,1,-1],z:[2,-1,1,-1]};
+const $=id=>document.getElementById(id);
+function rot(v,ax,t){let r=v.slice(),s=Math.sign(t),j=(ax+1)%3,k=(ax+2)%3;
+ for(let i=0;i<Math.abs(t);i++){const a=-s*r[k],b=s*r[j];r[j]=a;r[k]=b}return r}
+function inL(f,m){const c=f.p[m.ax];return c>=m.lo&&c<=m.hi}
+function apply(list,m){for(const f of list)if(inL(f,m)){f.p=rot(f.p,m.ax,m.t);f.n=rot(f.n,m.ax,m.t)}}
+function parse(str){
+ const s=str.replace(/[()\s,]/g,'').replace(/[’‘`]/g,"'"),re=/([RLUDFBrludfbMESxyz])(w?)(2'|2|')?/y,out=[];
+ let pos=0;
+ while(pos<s.length){re.lastIndex=pos;const m=re.exec(s);if(!m)return null;
+  let L=m[1];if(m[2]){if(!'RLUDFB'.includes(L))return null;L=L.toLowerCase()}
+  const d=D[L],md=m[3]||'',mult=md==="'"?-1:md==='2'?2:md==="2'"?-2:1;
+  out.push({ax:d[0],lo:d[1],hi:d[2],t:d[3]*mult,label:m[0]});pos=re.lastIndex}
+ return out}
+// ---- build cube
+const faces=[],cube=$('cube');
+for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)for(let i=0;i<6;i++){
+ const n=N[i],p=[x,y,z],on=p[n.findIndex(v=>v)]===n.find(v=>v),c=on?i:-1;
+ const f={p0:p,n0:n,p:p.slice(),n:n.slice(),c,on:c>=0},e=document.createElement('div');
+ e.className='f';e.style.background='#0a0a0a';cube.appendChild(e);f.el=e;
+ if(c>=0){const g=document.createElement('div');g.className='g';cube.appendChild(g);f.ge=g}
+ faces.push(f)}
+function fr(n){return n[0]==1?'rotateY(90deg)':n[0]==-1?'rotateY(-90deg)':n[1]==1?'rotateX(90deg)':n[1]==-1?'rotateX(-90deg)':n[2]==-1?'rotateY(180deg)':''}
+function cr(ax,th){return ax==1?`rotateY(${th}deg)`:ax==0?`rotateX(${-th}deg)`:`rotateZ(${-th}deg)`}
+let rx=-28,ry=-35;
+function vis(n){const a=ry*Math.PI/180,b=rx*Math.PI/180,z1=-n[0]*Math.sin(a)+n[2]*Math.cos(a);return -n[1]*Math.sin(b)+z1*Math.cos(b)>0}
+function rotC(v,ax,d){const j=(ax+1)%3,k=(ax+2)%3,c=Math.cos(d*Math.PI/180),n=Math.sin(d*Math.PI/180),r=v.slice();r[j]=c*v[j]-n*v[k];r[k]=n*v[j]+c*v[k];return r}
+function render(m,th){
+ for(const f of faces){
+  const il=m&&inL(f,m),nn=il?rotC(f.n,m.ax,th):f.n,pre=il?cr(m.ax,th)+' ':'',pt=`translate3d(${f.p[0]*S}px,${-f.p[1]*S}px,${f.p[2]*S}px) ${fr(f.n)} `;
+  f.el.style.transform=pre+pt+`translateZ(${S/2}px)`;
+  if(f.ge){f.ge.style.transform=pre+pt+`translateZ(${S/2+G}px) scale(.88)`;f.ge.classList.toggle('h',vis(nn))}}}
+function view(){cube.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+ for(const f of faces)if(f.ge)f.ge.classList.toggle('h',vis(f.n))}
+// ---- drag rotate
+const st=$('stage');let drag=null;
+st.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];st.setPointerCapture(e.pointerId)});
+st.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.5;rx-=(e.clientY-drag[1])*.5;
+ rx=Math.max(-90,Math.min(90,rx));drag=[e.clientX,e.clientY];view()});
+st.addEventListener('pointerup',()=>drag=null);st.addEventListener('pointercancel',()=>drag=null);
+// ---- period
+function period(mv){if(!mv.length)return 1;
+ const l=faces.filter(f=>f.c>=0).map(f=>({p:f.p0.slice(),n:f.n0.slice(),n0:f.n0}));
+ const t0=performance.now();
+ for(let k=1;k<=20000;k++){if(performance.now()-t0>1000)return null;for(const m of mv)apply(l,m);
+  if(l.every(f=>f.n[0]==f.n0[0]&&f.n[1]==f.n0[1]&&f.n[2]==f.n0[2]))return k}return null}
+// ---- animation
+let moves=[],idx=0,busy=false,playing=false,mode='once',stopAt=0,spI=1,per=1;const ML={once:'Once',loop:'Loop',cycle:'Full Cycle'},MN={once:'loop',loop:'cycle',cycle:'once'};
+function calcStop(){const L=moves.length;if(mode==='loop')return Infinity;if(mode==='cycle'&&!per)return Infinity;const u=mode==='cycle'?L*per:L;return (Math.floor(idx/u)+1)*u}const SP=[.5,1,2,4];
+function doMove(m,done){busy=true;const t0=performance.now(),dur=(Math.abs(m.t)==2?1.4:1)*340/SP[spI];
+ (function fm(now){let k=Math.min(1,(now-t0)/dur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  render(m,m.t*90*e);
+  if(k<1)requestAnimationFrame(fm);else{apply(faces,m);render();view();busy=false;done()}})(t0)}
+function inv(m){return Object.assign({},m,{t:-m.t})}
+function ui(){const L=moves.length;let r=L?Math.floor(idx/L):0;const c=L?idx%L:0;if(per)r%=per;
+ const av=$('algv');av.textContent='';moves.forEach((m,i)=>{const sp=document.createElement('span');if(i<c)sp.className='d';sp.textContent=m.label+' ';av.appendChild(sp)});
+ $('info').textContent=L?`Repetitions done: ${r}${per?' / '+per:''} · Move ${c}/${L}`:'';
+ $('bP').textContent=playing?'⏸ Pause':'▶ Play'}
+function tick(){if(!playing)return;
+ if(idx>=stopAt){playing=false;ui();return}
+ doMove(moves[idx%moves.length],()=>{idx++;ui();tick()})}
+function reset(){playing=false;(function w(){if(busy)return setTimeout(w,30);
+ idx=0;for(const f of faces){f.p=f.p0.slice();f.n=f.n0.slice()}render();view();ui()})()}
+$('bP').onclick=()=>{if(!moves.length)return;if(playing){playing=false;ui();return}
+ if(busy)return;playing=true;stopAt=calcStop();ui();tick()};
+$('bF').onclick=()=>{if(busy||playing||!moves.length)return;doMove(moves[idx%moves.length],()=>{idx++;ui()})};
+$('bB').onclick=()=>{if(busy||playing||!idx)return;doMove(inv(moves[(idx-1)%moves.length]),()=>{idx--;ui()})};
+$('bR').onclick=reset;
+$('bS').onclick=()=>{spI=(spI+1)%SP.length;$('bS').textContent='Speed '+SP[spI]+'×'};
+$('bM').onclick=()=>{mode=MN[mode];$('bM').textContent='Play: '+ML[mode];
+ if(playing&&moves.length)stopAt=calcStop()};
+// ---- input
+function update(){const s=$('alg').value,res=$('res');
+ if(!s.trim()){res.className='err';res.textContent='Enter an algorithm.';return}
+ const mv=parse(s);
+ if(!mv){res.className='err';res.textContent='Unrecognized notation. Use R L U D F B M E S x y z, wide moves (Rw or r), ’ and 2.';return}
+ if(mv.length>150){res.className='err';res.textContent='Algorithm too long (max 150 moves).';return}
+ const n=period(mv);res.className='';
+ res.textContent='';if(n){const b=document.createElement('b');b.textContent=n;res.append('Repeat ',b,' time'+(n>1?'s':'')+' to return to the starting state.')}else res.textContent='Loop too long to compute.';
+ moves=mv;per=n;reset()}
+let tm;$('alg').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(update,250)});
+function recolor(){const u=CV[topC][1],f=CV[frontC][1],r=[u[1]*f[2]-u[2]*f[1],u[2]*f[0]-u[0]*f[2],u[0]*f[1]-u[1]*f[0]];
+ for(const q of faces)if(q.on){const v=[0,1,2].map(k=>q.n0[0]*r[k]+q.n0[1]*u[k]+q.n0[2]*f[k]);
+  q.c=CV.findIndex(c=>c[1][0]==v[0]&&c[1][1]==v[1]&&c[1][2]==v[2]);q.el.style.background=q.ge.style.background=CV[q.c][2]}}
+function drawSw(){[['swT',topC],['swF',frontC]].forEach(([id,sel],k)=>{const el=$(id);el.textContent='';
+ CV.forEach((c,i)=>{const b=document.createElement('button');b.className='sw'+(i==sel?' on':'');b.style.background=c[2];
+  b.style.color=/Red|Blue/.test(c[0])?'#fff':'#111';b.textContent=c[0];b.disabled=k==1&&dot(c[1],CV[topC][1])!=0;
+  b.onclick=()=>{if(k==0){topC=i;if(dot(CV[frontC][1],c[1])!=0)frontC=CV.findIndex(q=>dot(q[1],c[1])==0)}else frontC=i;drawSw();recolor()};
+  el.appendChild(b)})})}
+drawSw();recolor();render();view();update();
+</script>
+</body>
+</html>
