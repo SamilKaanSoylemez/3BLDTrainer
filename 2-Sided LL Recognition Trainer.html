@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2-Sided LL Recognition Trainer</title>
+<style>
+:root{--bg:#121316;--pn:#1c1e23;--bd:#2c2f36;--tx:#e8e9ec;--mu:#8b8f99;--ac:#4da3ff;--ok:#2ecc71;--no:#ff5c5c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f2f5;--pn:#fff;--bd:#d6d9e0;--tx:#1b1d22;--mu:#656a75;--ac:#1a73e8;--ok:#1a9d52;--no:#d93b3b}}
+:root[data-theme="dark"]{--bg:#121316}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px;max-width:1280px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg button,.chip,.btn{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+.seg button.on,.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip{padding:3px 9px;font-size:12px}
+label{color:var(--mu);font-size:13px;display:flex;gap:5px;align-items:center}
+input[type=number]{width:64px;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:4px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:6px 2px;font-size:12px;color:var(--mu)}
+.stats b{display:block;font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums}
+#stage{background:var(--pn);border:2px solid var(--bd);border-radius:14px;margin:10px 0;padding:6px;text-align:center;transition:border-color .1s,background .1s}
+#stage.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--pn))}
+#stage.no{border-color:var(--no)}
+#stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#stage.hold{border-color:var(--no)}#stage.rdy{border-color:var(--ok)}#stage.rdy #timer{color:var(--ok)}#stage.hold #timer{color:var(--no)}
+#timer{font:600 34px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+svg{width:100%;max-height:42vh;display:block}
+#choices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#choices button{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:12px 8px;font:600 16px inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+#choices button small{font-weight:400;color:var(--mu);font-size:11px}
+#choices kbd{color:var(--mu);font-size:11px}
+#choices.pics{grid-template-columns:repeat(3,1fr)}
+
+#choices .nm{display:flex;flex-direction:column;align-items:center;font-size:13px}
+#choices svg.th{width:100%;max-width:92px;height:auto;max-height:none}
+#choices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#choices button.no{background:var(--no);border-color:var(--no);color:#fff}
+#choices button.ok small,#choices button.ok kbd,#choices button.no small,#choices button.no kbd{color:#fff}
+#fb{min-height:56px;margin:10px 0;text-align:center}
+#fb code{display:block;margin-top:4px;font:14px ui-monospace,Menlo,monospace;color:var(--ac);word-break:break-word}
+details{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600}
+.tw{overflow-x:auto;max-height:50vh;overflow-y:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--pn);color:var(--mu)}
+h1{font-size:18px;margin:0 0 10px}
+#dbw{margin-top:10px}
+.card{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--bd);padding:10px 0}
+.card svg{max-height:none;height:auto}.card svg.big{width:170px}.card svg.th{width:78px}
+.card .tx{flex:1;min-width:170px;font-size:13px}.card code{font:12px ui-monospace,Menlo,monospace;color:var(--ac);word-break:break-word}
+#dbl h3{margin:18px 0 2px;font-size:15px;color:var(--ac)}
+.fam{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0 4px;font-size:13px}
+.pc{border-bottom:1px solid var(--bd);padding:10px 0;font-size:13px}.pc code{font:12px ui-monospace,Menlo,monospace;color:var(--ac);word-break:break-word}
+.v4row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+[hidden]{display:none!important}
+#dbtools{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;background:var(--pn);padding:6px 0;margin-bottom:4px;border-bottom:1px solid var(--bd)}
+.tg{flex:1;min-height:46px;font:600 14px system-ui,sans-serif;background:var(--bg);color:var(--tx);border:2px solid var(--bd);border-radius:10px;cursor:pointer}.tg.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--pn))}
+.vr{display:flex;gap:10px;align-items:center;padding:6px 0;margin-top:4px;border-top:1px dashed var(--bd)}
+.vr svg{width:50%;max-width:240px;max-height:none;height:auto;flex:none}.vr div{font-size:13px}
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
+.vr{display:block;margin:0;padding:6px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.vr svg{width:100%;max-width:none;display:block}.vr div{font-size:12px;line-height:1.35;margin-top:4px}
+.og{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.og .card{display:block;margin:0;padding:6px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.og .card svg.big{width:100%;display:block}.og .card svg.th{width:60px;display:block;margin:4px 0}.og .card .tx{font-size:12px;min-width:0}
+
+.ctrl{display:flex;gap:8px;margin-bottom:10px}.ctrl .btn{flex:1;min-height:46px;font-weight:600}
+@media (min-width:900px){.vg{grid-template-columns:repeat(4,1fr);gap:14px}.vr{padding:10px}.vr div{font-size:14px}.og{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.og .card{padding:10px}.og .card svg.th{width:80px}.og .card .tx{font-size:14px}#dbw{padding:16px 22px}#dbtools{max-width:560px}}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.bigb{min-height:68px;font:600 17px system-ui,sans-serif;background:var(--pn);color:var(--tx);border:2px solid var(--bd);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px}
+.bigb i{font-style:normal;font-size:30px;line-height:1}.bigb.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--pn))}
+#dbw{margin-top:10px;background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.v4row svg{width:100%;max-height:none;height:auto}
+select{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:5px}
+
+.tabs{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin:0 0 12px}
+.tab{min-height:58px;background:var(--pn);color:var(--tx);border:2px solid var(--bd);border-radius:12px;font:600 15px/1.15 system-ui,sans-serif;cursor:pointer;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.tab i{font-style:normal;font-size:22px}
+.tab.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--pn))}
+#pQuiz{max-width:640px;margin:0 auto}#pMatch{max-width:900px;margin:0 auto}
+body.hidet #stage:not(.ok):not(.no) #timer{visibility:hidden}
+.mh{font-size:13px;color:var(--mu);margin:4px 0 6px}
+#mgP{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+#mgS{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:700px){#mgS{grid-template-columns:repeat(3,1fr)}}
+.mc{background:var(--pn);color:var(--tx);border:2px solid var(--bd);border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,sans-serif}
+.mc.t0{flex-direction:column;gap:4px;padding:8px}
+.mc.t0 svg{width:84px;height:auto;max-height:none}
+.mc.t1{padding:8px}.mc.t1 svg{width:100%;height:auto;max-height:none}
+.mc .mn{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.mc small{font-weight:400;color:var(--mu);font-size:11px}
+.mc.lk{border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,var(--pn))}
+.mc.sel{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 35%,transparent)}
+.mc.bad{border-color:var(--no);background:color-mix(in srgb,var(--no) 25%,var(--pn))}
+.mc:disabled{opacity:1;color:var(--tx);cursor:default}
+:root{--ab:#ffb347;--fu:#5fd4b4}@media (prefers-color-scheme:light){:root{--ab:#b45f00;--fu:#0a7f64}}
+.fu{color:var(--fu);font-weight:600}
+.lgt,.pnm{background:none;border:0;color:var(--tx);font:inherit;cursor:pointer;padding:2px 0;text-align:left}.lgt{color:var(--mu);font-weight:600}.pnm{font-weight:700;font-size:15px}.lgt:hover,.pnm:hover{color:var(--ac)}
+.lgl{margin:2px 0 6px 18px;padding:0}
+.btn:disabled{opacity:.4;cursor:default}
+.ab{color:var(--ab);font-weight:700;font-family:ui-monospace,Menlo,monospace}
+.vr{display:flex;flex-direction:column;align-items:center}
+.vr>div{align-self:stretch}.vr svg{margin:0 auto}
+.pts{margin:2px 0 0;padding-left:18px;text-align:left;line-height:1.5}
+.cmpw{margin:8px 0;text-align:left}.cmph{font-size:12px;color:var(--mu);text-align:center;margin-bottom:6px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cv{border:1px solid var(--bd);border-radius:10px;padding:6px;background:var(--bg);text-align:center;font-size:12px;line-height:1.35}
+.cv.ok{border-color:var(--ok)}.cv.no{border-color:var(--no)}.cv b{display:block}.cv small{display:block;color:var(--mu);font-size:11px}
+.cv small.tag{font-weight:700;color:var(--tx)}.cv.ok small.tag{color:var(--ok)}.cv.no small.tag{color:var(--no)}
+.cv .svw svg{width:100%;height:auto;max-height:none;display:block}
+.diff{margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-size:13px;line-height:1.4;text-align:left}
+</style></head><body>
+<h1>2-Sided LL Recognition Trainer</h1>
+<nav class="tabs" id="tabs"><button class="tab on" data-t="db"><i>📚</i>Database</button><button class="tab" data-t="quiz"><i>⏱</i>Multiple choice</button><button class="tab" data-t="match"><i>🧩</i>Match game</button></nav>
+<section id="dbw">
+  <div class="row seg" id="dbmodes"><button id="bP" class="on">PLL</button><button id="bO">OLL</button></div>
+  <div id="dbtools"><button class="tg on" id="tNote">✏️ Notations ON</button><button class="tg" id="tBack">👁 Back colors OFF</button><button class="tg on" id="tAbbr">🔤 Abbreviations</button></div>
+  <div class="row" id="dbfr" hidden><label>Group <select id="dbf"></select></label></div>
+  <div id="legend" style="font-size:12px;color:var(--mu);margin:6px 0"></div>
+  <div class="row" id="dbhs"><button class="btn" id="hAll">Hide all perms</button><button class="btn" id="sAll">Show all perms</button></div>
+  <div id="dbl"></div>
+</section>
+<section id="pQuiz" hidden>
+<div class="row seg" id="modes"></div>
+<div class="row" id="groups"></div>
+<div class="row seg" id="diffs"></div>
+<div class="row">
+  <label><input type="checkbox" id="pics"> Picture answers</label>
+  <label><input type="checkbox" id="hidet"> Hide timer</label>
+  <label><input type="checkbox" id="smart"> Smart practice</label>
+  <label>Auto-advance <input type="number" id="delay" min="0" step="50"> ms</label>
+</div>
+<div class="stats" id="stats"></div>
+<div id="stage"><div id="timer">0.000</div><svg id="cube" viewBox="-210 -215 420 295"></svg></div>
+<div class="ctrl" id="ctrl"><button class="btn" id="skip">⏭ Skip</button><button class="btn" id="giveup">⏹ Give up</button></div>
+<div id="choices"></div>
+<div id="fb"></div>
+<details id="drawer"><summary>Case breakdown</summary>
+  <div class="row" style="margin-top:8px"><button class="btn" id="all">Enable all shown</button><button class="btn" id="none">Disable all shown</button><button class="btn" id="reset">Reset stats</button></div>
+  <div class="tw"><table id="tbl"></table></div></details>
+</section>
+<section id="pMatch" hidden>
+  <div id="mctl"></div>
+  <div class="stats" id="mst"></div>
+  <div id="mfb" style="margin:10px 0;text-align:center;color:var(--mu);min-height:24px"></div>
+  <div class="mh">Name + look</div><div id="mgP"></div>
+  <div class="mh" style="margin-top:14px">2-side views</div><div id="mgS"></div>
+</section>
+<script>
+const PLL={Aa:"x R' U R' D2 R U' R' D2 R2 x'",Ab:"x R2 D2 R U R' D2 R U' R x'",E:"x' R U' R' D R U R' D' R U R' D R U' R' D' x",F:"R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",Ga:"R2 U R' U R' U' R U' R2 D U' R' U R D'",Gb:"R' U' R U D' R2 U R' U R U' R U' R2 D",Gc:"R2 U' R U' R U R' U R2 D' U R U' R' D",Gd:"R U R' U' D R2 U' R U' R' U R' U R2 D'",H:"M2 U M2 U2 M2 U M2",Ja:"R' U L' U2 R U' R' U2 R L",Jb:"R U R' F' R U R' U' R' F R2 U' R'",Na:"R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",Nb:"R' U R U' R' F' U' F R U R' F R' F' R U' R",Ra:"R U' R' U' R U R D R' U' R D' R' U2 R'",Rb:"R' U2 R U2 R' F R U R' U' R' F' R2",T:"R U R' U' R' F R2 U' R' U' R U R' F'",Ua:"R U' R U R U R U' R' U' R2",Ub:"R2 U R U R' U' R' U' R' U R'",V:"R' U R' U' y R' F' R2 U' R' U R' F R F",Y:"F R U' R' U' R U R' F' R U R' U' R' F R F'",Z:"M' U M2 U M2 U M' U2 M2"};
+const OA=["R U2 R2 F R F' U2 R' F R F'","F R U R' U' F' f R U R' U' f'","f R U R' U' f' U' F R U R' U' F'","f R U R' U' f' U F R U R' U' F'","r' U2 R U R' U r","r U2 R' U' R U' r'","r U R' U R U2 r'","r' U' R U' R' U2 r","R U R' U' R' F R2 U R' U' F'","R U R' U R' F R F' R U2 R'","r U R' U R' F R F' R U2 r'","F R U R' U' F' U F R U R' U' F'","F U R U2 R' U' R U R' F'","R' F R U R' F' R F U' F'","r' U' r R' U' R U r' U r","r U r' R U R' U' r U' r'","R U R' U R' F R F' U2 R' F R F'","r U R' U R U2 r2 U' R U' R' U2 r","r' R U R U R' U' M' R' F R F'","r U R' U' M2 U R U' R' U' M'","R U2 R' U' R U R' U' R U' R'","R U2 R2 U' R2 U' R2 U2 R","R2 D R' U2 R D' R' U2 R'","r U R' U' r' F R F'","F' r U R' U' r' F R","R U2 R' U' R U' R'","R U R' U R U2 R'","r U R' U' r' R U R U' R'","R U R' U' R U' R' F' U' F R U R'","F U R U2 R' U' R U2 R' U' F'","R' U' F U R U' R' F' R","R U B' U' R' U R B R'","R U R' U' R' F R F'","R U R2 U' R' F R U R U' F'","R U2 R2 F R F' R U2 R'","R' U' R U' R' U R U R B' R' B","F R' F' R U R U' R'","R U R' U R U' R' U' R' F R F'","R U R' F' U' F U R U2 R'","R' F R U R' U' F' U R","R U R' U R U2 R' F R U R' U' F'","R' U' R U' R' U2 R F R U R' U' F'","R' U' F' U F R","F U R U' R' F'","F R U R' U' F'","R' U' R' F R F' U R","R' U' R' F R F' R' F R F' U R","F R U R' U' R U R' U' F'","R B' R2 F R2 B R2 F' R","R' B R2 F' R2 B' R2 F R'","F U R U' R' U R U' R' F'","R U R' U R U' B U' B' R'","r' U' R U' R' U R U' R' U2 r","r U R' U R U' R' U R U2 r'","R U2 R2 U' R U' R' U2 F R F'","r U r' U R U' R' U R U' R' r U' r'","R U R' U' M' U R U' r'"];
+const GR={Dot:[1,2,3,4,17,18,19,20],Cross:[21,22,23,24,25,26,27],Line:[28,51,52,55,56,57],Square:[5,6],Lightning:[7,8,11,12,39,40],Fish:[9,10,35,37],Knight:[13,14,15,16],Awkward:[29,30,41,42],"P-shape":[31,32,43,44],"T-shape":[33,45],"C-shape":[34,46],"W-shape":[36,38],"L-shape":[47,48,49,50,53,54]};
+const grp=n=>Object.keys(GR).find(k=>GR[k].includes(n));
+const ALL=[...Object.entries(PLL).map(([k,a])=>({id:"PLL:"+k,kind:"PLL",label:k+"-Perm",sub:"",alg:a})),...OA.map((a,i)=>({id:"OLL:"+(i+1),kind:"OLL",label:"OLL "+(i+1),sub:grp(i+1),group:grp(i+1),alg:a}))];
+// ---- cube sim ----
+const MV={R:[0,1,1,1],L:[0,-1,-1,-1],M:[0,-1,0,0],r:[0,1,0,1],x:[0,1,-1,1],U:[1,1,1,1],D:[1,-1,-1,-1],y:[1,1,-1,1],F:[2,1,1,1],B:[2,-1,-1,-1],f:[2,1,0,1],z:[2,1,-1,1],u:[1,1,0,1],E:[1,-1,0,0],S:[2,1,0,0],l:[0,-1,-1,0],d:[1,-1,-1,0],b:[2,-1,-1,0]};
+const rot=([x,y,z],a,d)=>a==0?(d>0?[x,z,-y]:[x,-z,y]):a==1?(d>0?[-z,y,x]:[z,y,-x]):(d>0?[y,-x,z]:[-y,x,z]);
+const code=n=>n[1]===1?0:n[1]===-1?1:n[2]===1?2:n[0]===1?3:n[2]===-1?4:5;
+function solved(){const s=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)[[x,0,0],[0,y,0],[0,0,z]].forEach((n,a)=>{if(n[a]){s.push({p:[x,y,z],n,c:code(n)})}});return s}
+function apply(st,alg){alg.split(/\s+/).filter(Boolean).forEach(t=>{const m=MV[t[0]],q=t[1]=="2"?2:1,d=t[1]=="'"?-m[1]:m[1];for(let i=0;i<q;i++)st.forEach(s=>{if(s.p[m[0]]>=m[2]&&s.p[m[0]]<=m[3]){s.p=rot(s.p,m[0],d);s.n=rot(s.n,m[0],d)}})})}
+const inv=a=>a.split(/\s+/).reverse().map(t=>t[1]=="'"?t[0]:t[1]=="2"?t:t+"'").join(" ");
+const pre=(l,n)=>n%4==0?"":l+(n%4==1?"":n%4==2?"2":"'");
+// ---- render ----
+const SIDE=["#009b48","#b71234","#0046ad","#ff5800"],col=(c,s)=>c==0?"#ffd500":c==1?"#f4f4f4":SIDE[(c-2+s)%4];
+function render(st,s,reveal){
+ const P=v=>[(v[0]-v[2])*52,(v[0]+v[2])*30-v[1]*60];
+ const poly=(c,h,f,o=1)=>{const [a,b]=[0,1,2].filter(i=>h[i]>0);const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const v=c.slice();v[a]+=i*h[a];v[b]+=j*h[b];return P(v).map(n=>n.toFixed(1)).join(",")}).join(" ");return `<polygon points="${pts}" fill="${f}" stroke="${f}" stroke-width="5" stroke-linejoin="round" opacity="${o}"/>`};
+ let h=poly([0,1.5,0],[1.55,0,1.55],"#0b0b0c")+poly([0,1,1.5],[1.55,.55,0],"#0b0b0c")+poly([1.5,1,0],[0,.55,1.55],"#0b0b0c");
+ st.filter(t=>t.p[1]==1).forEach(t=>{const {p,n}=t,na=n.findIndex(v=>v);
+  if(n[1]==1||n[2]==1||n[0]==1){const c=p.map((v,i)=>v+n[i]*.5),hh=[.4,.4,.4];hh[na]=0;h+=poly(c,hh,col(t.c,s))}
+  else if(reveal){const c=[p[0]+n[0]*.75,1.5,p[2]+n[2]*.75],hh=[.4,0,.4];hh[na]=.2;h+=poly(c,hh,col(t.c,s),.9)}});
+ return h}
+// ---- thumbnails (flat top-down view of the whole last layer, canonical angle) ----
+const TH={};
+function thumb(c){if(TH[c.id])return TH[c.id];const st=solved();apply(st,inv(c.alg));let h='';
+ st.filter(t=>t.p[1]==1).forEach(t=>{const{p,n}=t,f=col(t.c,0);let x,y,w=9,hh=9;
+  if(n[1]==1){x=13+(p[0]+1)*10;y=13+(p[2]+1)*10}
+  else if(n[2]==1){x=13+(p[0]+1)*10;y=44;hh=7}
+  else if(n[2]==-1){x=13+(p[0]+1)*10;y=5;hh=7}
+  else if(n[0]==1){x=44;y=13+(p[2]+1)*10;w=7}
+  else if(n[0]==-1){x=5;y=13+(p[2]+1)*10;w=7}else return;
+  h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1.6" fill="${f}"/>`});
+ return TH[c.id]=`<svg class="th" viewBox="0 0 56 56"><rect x="12" y="12" width="32" height="32" rx="2" fill="#0b0b0c"/>${h}</svg>`}
+// ---- state ----
+const D={mode:"PLL",groups:Object.keys(GR),smart:true,pics:true,delay:400,off:{},stats:{}};
+// Safe storage loader: parse in try/catch, whitelist keys, validate types/ranges (no Object.assign of raw JSON -> no __proto__ tricks)
+const isObj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v),num=(v,lo,hi,d)=>(typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi)?v:d;
+const IDS=new Set(ALL.map(c=>c.id)),DIFFS=["Default","Easy","Intermediate","Hard"];
+function loadS(){const s=Object.assign({},D);let r;try{r=JSON.parse(localStorage.getItem("llt1")||"{}")}catch(e){return s}
+ if(!isObj(r))return s;
+ if(["PLL","OLL","Mixed"].includes(r.mode))s.mode=r.mode;
+ if(Array.isArray(r.groups))s.groups=r.groups.filter(g=>typeof g==="string"&&Object.prototype.hasOwnProperty.call(GR,g));
+ for(const k of["smart","pics","hideT"])if(typeof r[k]==="boolean")s[k]=r[k];
+ s.delay=num(r.delay,0,10000,D.delay);
+ if(DIFFS.includes(r.diff))s.diff=r.diff;
+ s.off=Object.create(null);s.stats=Object.create(null);
+ if(isObj(r.off))for(const k of Object.keys(r.off))if(IDS.has(k)&&r.off[k]===true)s.off[k]=true;
+ if(isObj(r.stats))for(const k of Object.keys(r.stats)){const v=r.stats[k];if(!IDS.has(k)||!isObj(v))continue;
+  const n=num(v.n,0,1e9,0),c=Math.min(num(v.c,0,1e9,0),n);s.stats[k]={n,c,t:num(v.t,0,1e15,0),b:v.b==null?null:num(v.b,0,1e9,null)}}
+ return s}
+let S=loadS();
+const save=()=>{try{localStorage.setItem("llt1",JSON.stringify(S))}catch(e){}};
+let ses={n:0,c:0,t:[],b:null},cur=null,phase="idle",t0=0,raf=0,to=0,opts=[],lastId=null,view=null;
+const $=s=>document.querySelector(s),fmt=t=>(t/1000).toFixed(3);
+const inMode=c=>S.mode=="Mixed"||c.kind==S.mode;
+const pool=()=>ALL.filter(c=>inMode(c)&&!S.off[c.id]&&(c.kind=="PLL"||S.groups.includes(c.group)));
+function pick(p){let avgs=Object.values(S.stats).filter(s=>s.c).map(s=>s.t/s.c),g=avgs.length?avgs.reduce((a,b)=>a+b)/avgs.length:1;
+ const w=p.map(c=>{if(c.id==lastId&&p.length>1)return 0;const s=S.stats[c.id];if(!S.smart)return 1;if(!s||!s.n)return 3;return 1+4*(1-s.c/s.n)+(s.c?Math.max(0,s.t/s.c/g-1)*2:2)});
+ let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(r>w[i]&&i<w.length-1){r-=w[i];i++}return p[i]}
+function next(){clearTimeout(to);cancelAnimationFrame(raf);const p=pool().filter(eligible);$("#stage").className="";$("#ctrl").hidden=false;
+ if(!p.length){phase="idle";$("#fb").textContent="No cases match: enable more cases, or change the difficulty.";$("#choices").innerHTML="";return}
+ cur=pick(p);lastId=cur.id;let k=Math.floor(Math.random()*4),r=Math.floor(Math.random()*4);const sh=Math.floor(Math.random()*4);if(cur.kind=='PLL'&&S.diff!='Default'){const m=matchViews(cur),x=m[Math.floor(Math.random()*m.length)];k=x[0];r=x[1]}
+ const st=solved();apply(st,inv(cur.alg));apply(st,pre("U",k)||"");apply(st,pre("y",r)||"");
+ cur.sol=[pre("y",(4-r)%4),pre("U",(4-k)%4),cur.alg].filter(Boolean).join(" ");
+ view={st,sh,k,r};
+ let same=ALL.filter(c=>c.kind==cur.kind&&c.id!=cur.id&&!S.off[c.id]&&(c.kind=="PLL"||S.groups.includes(c.group)));
+ if(same.length<5)same=ALL.filter(c=>c.kind==cur.kind&&c.id!=cur.id);
+ opts=[cur,...same.sort(()=>Math.random()-.5).slice(0,5)].sort(()=>Math.random()-.5);
+ $("#choices").innerHTML="";$("#cube").innerHTML="";$("#timer").textContent="0.000";phase="wait";
+ $("#fb").innerHTML='<span style="color:var(--mu)">Hold <b>Space</b> (or press and hold the box above) for 0.5 s, then release to start</span>'}
+function begin(){$("#stage").className="";$("#cube").innerHTML=render(view.st,view.sh,false);$("#choices").className=S.pics?"pics":"";
+ $("#choices").innerHTML=opts.map((c,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd>${S.pics?thumb(c):""}<span class="nm">${c.label}${c.sub?`<small>${c.sub}</small>`:""}</span></button>`).join("");
+ $("#fb").innerHTML='<span style="color:var(--mu)">Press 1–6 or tap an answer</span>';
+ phase="ask";t0=performance.now();const tick=()=>{if(phase=="ask"){$("#timer").textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(tick)}};tick()}
+// ---- wrong answer: every option at the question's angle (notations + back stickers) and the key difference ----
+// All text is set with textContent; only internally generated SVG markup (numbers + fixed colors) goes through innerHTML.
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e};
+const viewState=(c,k,r)=>{const st=solved();apply(st,inv(c.alg));apply(st,pre("U",k));apply(st,pre("y",r));return st};
+function stkName(t){const x=t.p[0],z=t.p[2],zn=z>0?"front":"back",xn=x>0?"right":"left",
+ piece=x&&z?`${zn}-${xn} corner`:z?`${zn} edge`:`${xn} edge`,
+ f=t.n[1]==1?"top":t.n[2]==1?"front":t.n[2]==-1?"back":t.n[0]==1?"right":"left";
+ return f=="top"?`the top of the ${piece}`:`the ${f} side of the ${piece}`}
+const ollSet=st=>st.filter(t=>t.p[1]==1&&t.c==0&&(t.p[0]||t.p[2])).map(t=>({n:stkName(t),tier:t.n[1]==1?0:(t.n[2]==1||t.n[0]==1)?1:2}));
+function ollDiff(cur,ch,sc,sh){const a=ollSet(sc),b=ollSet(sh),na=new Set(a.map(o=>o.n)),nb=new Set(b.map(o=>o.n)),
+ oa=a.filter(o=>!nb.has(o.n)),ob=b.filter(o=>!na.has(o.n)),tier=Math.min(3,...oa.concat(ob).map(o=>o.tier)),
+ pk=l=>{const x=l.filter(o=>o.tier==tier).map(o=>o.n),s=x.slice(0,2).join(" and ");return x.length>2?`${x.slice(0,2).join(", ")} and ${x.length-2} more`:s},A=pk(oa),B=pk(ob),
+ lead=tier==0?"":tier==1?"The tops match, but on the sides ":"The visible sides match, and the hidden difference is: ",
+ shape=cur.group!=ch.group?` (Shapes: ${cur.group} vs ${ch.group}.)`:"";
+ if(A&&B)return `Key difference: ${lead}${cur.label} has yellow on ${A}, while ${ch.label} has it on ${B} instead.${shape}`;
+ if(A)return `Key difference: ${lead}${cur.label} also has yellow on ${A}, which ${ch.label} does not.${shape}`;
+ if(B)return `Key difference: ${lead}${ch.label} would have yellow on ${B}, which ${cur.label} does not.${shape}`;
+ return `Key difference: these two look alike here; compare the algorithms.`}
+// Closest-looking view of the chosen (wrong) case: the angle at which it resembles the question the most (what probably fooled the user)
+const pllVec=st=>{const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2);
+ return [sideDesc3(F),sideDesc3(R),rl3(F[0],R[2]),rl3(F[1],R[1]),rl3(F[0],R[1]),rl3(F[1],R[2]),rl3(F[1],R[0]),rl3(F[2],R[1])]};
+const pllSim=(a,b)=>{let s=0;for(let i=0;i<8;i++){if(a[i]===b[i])s+=i<2?5:1;else if(i<2&&a[i][0]===b[i][0])s+=3}return s};
+const ollSim=(sa,sb)=>{const A=ollSet(sa),B=ollSet(sb),nb=new Set(B.map(o=>o.n)),na=new Set(A.map(o=>o.n)),w=o=>o.tier<2?1:.01;
+ return -(A.filter(o=>!nb.has(o.n)).reduce((x,o)=>x+w(o),0)+B.filter(o=>!na.has(o.n)).reduce((x,o)=>x+w(o),0))};
+function bestView(ch,P){const ref=view.st,rv=P?pllVec(ref):null;let best=null;
+ for(let k=0;k<4;k++)for(let r=0;r<4;r++){const st=viewState(ch,k,r),sc=(P?pllSim(rv,pllVec(st)):ollSim(ref,st))+(k==view.k&&r==view.r?.25:0);if(!best||sc>best.sc)best={k,r,st,sc}}
+ return best}
+const SHP={B:"a bar",H:"headlights",L:"a block on the left end",R:"a block on the right end"},STK={H:"the sticker between the headlights",L:"the 3rd sticker",R:"the 1st sticker"},REL={S:"the SAME color",O:"the OPPOSITE color",A:"an ADJACENT color"};
+function pllDiff(cur,ch,vc,vh){const common=[];
+ for(let i=0;i<2;i++)if(vc[i][0]===vh[i][0]&&vc[i]!=="N")common.push(`${SHP[vc[i][0]]} (${i?"Right":"Front"} side)`);
+ for(let i=0;i<8;i++)if(vc[i]!==vh[i]){let d;
+  if(i<2&&vc[i][0]===vh[i][0]&&vc[i][0]!=="B"&&vc[i][0]!=="N")d=`${STK[vc[i][0]]} of the ${i?"Right":"Front"} side is ${REL[vc[i][1]]} for ${cur.label} but ${REL[vh[i][1]]} for ${ch.label}`;
+  else if(i<2)d=`the ${i?"Right":"Front"} side shows ${SD3[vc[i]]} for ${cur.label}, but ${SD3[vh[i]]} for ${ch.label}`;
+  else{const [p,q]=CN[i];d=`${p} is ${RN[vc[i]]} ${q} for ${cur.label}, but ${RN[vh[i]]} ${q} for ${ch.label}`}
+  return common.length?`Key difference: ${cur.label} and ${ch.label} can both show ${common.join(" and ")}, but ${d}.`:`Key difference: ${d}.`}
+ return `Key difference: ${ch.label} can look the same as ${cur.label} from these two sides; they differ only in the hidden back stickers (now shown).`}
+function cmpPanel(ci){const P=cur.kind=="PLL",{k,r,sh}=view,box=el("div","cmpw"),grid=el("div","cmp"),V={},ST={},ch=opts[ci],bv=bestView(ch,P),turned=bv.k!=k||bv.r!=r;
+ box.appendChild(el("div","cmph",P?"All options at this same angle: notations + back stickers":"All options at this same angle: back stickers revealed"));
+ opts.forEach((c,i)=>{const st=i==ci?bv.st:viewState(c,k,r);ST[c.id]=st;let g;
+  if(P){const o=view3s(c,st,true,true,sh);g=o[0];V[c.id]=o[2]}else g=render(st,sh,true);
+  const cv=el("div","cv"+(c.id==cur.id?" ok":i==ci?" no":"")),sv=el("div","svw");
+  sv.innerHTML=`<svg viewBox="${P?"-175 -195 350 270":"-210 -215 420 295"}">${g}</svg>`;
+  cv.appendChild(el("b",null,`${i+1}. ${c.label}`));
+  const tag=c.id==cur.id?"✓ Correct answer":i==ci?"✗ Your choice":"";if(tag)cv.appendChild(el("small","tag",tag));
+  cv.appendChild(sv);
+  if(i==ci&&turned)cv.appendChild(el("small",null,"turned to the angle that looks most like the question"));
+  if(!P){const top=st.filter(t=>t.p[1]==1&&t.n[1]==1&&t.c==0),e=top.filter(t=>(t.p[0]==0)!=(t.p[2]==0)).length,n=top.filter(t=>t.p[0]&&t.p[2]).length;
+   cv.appendChild(el("small",null,`${c.sub} · ${e} yellow edges, ${n} yellow corners on top`))}
+  grid.appendChild(cv)});
+ box.appendChild(grid);
+ box.appendChild(el("div","diff",P?pllDiff(cur,ch,V[cur.id],V[ch.id]):ollDiff(cur,ch,ST[cur.id],ST[ch.id])));
+ return box}
+function answer(i){if(phase!="ask"||!opts[i])return;const t=performance.now()-t0;cancelAnimationFrame(raf);$("#timer").textContent=fmt(t);
+ const ok=opts[i].id==cur.id,bs=$("#choices").children;$("#choices").classList.add("done");bs[opts.indexOf(cur)].classList.add("ok");
+ const e=S.stats[cur.id]=S.stats[cur.id]||{n:0,c:0,t:0,b:null};e.n++;ses.n++;
+ if(ok){e.c++;e.t+=t;e.b=e.b==null?t:Math.min(e.b,t);ses.c++;ses.t.push(t);ses.b=ses.b==null?t:Math.min(ses.b,t);
+  phase="right";$("#stage").className="ok";$("#fb").innerHTML=`<b style="color:var(--ok)">✓ ${fmt(t)}s</b> · ${cur.label}`;to=setTimeout(next,S.delay)}
+ else{bs[i].classList.add("no");phase="wrong";$("#stage").className="no";$("#cube").innerHTML=render(view.st,view.sh,true);
+  $("#fb").innerHTML=`<b style="color:var(--no)">✗ It was ${cur.label}</b> (you chose ${opts[i].label})<code>${cur.sol}</code><small style="color:var(--mu)">Hidden back/left stickers revealed. Alg includes the rotation/AUF to solve from this view.</small><br><button class="btn" id="nx" style="margin-top:6px">Next (Space)</button>`;
+  try{const nx=$("#nx");$("#fb").insertBefore(cmpPanel(i),nx.previousSibling)}catch(e){}
+  $("#nx").onclick=next}
+ save();stats();if($("#drawer").open)table()}
+function stats(){const a=ses.t.length?ses.t.reduce((x,y)=>x+y)/ses.t.length:null;
+ $("#stats").innerHTML=[["Attempts",ses.n],["Accuracy",ses.n?Math.round(ses.c/ses.n*100)+"%":"–"],["Avg",a?fmt(a):"–"],["Best",ses.b!=null?fmt(ses.b):"–"]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join("")}
+function ui(){$("#modes").innerHTML=["PLL","OLL","Mixed"].map(m=>`<button data-m="${m}" class="${S.mode==m?"on":""}">${m}</button>`).join("");
+ $("#groups").innerHTML=S.mode=="PLL"?"":Object.keys(GR).map(g=>`<span class="chip ${S.groups.includes(g)?"on":""}" data-g="${g}">${g}</span>`).join("");
+ $("#smart").checked=S.smart;$("#pics").checked=S.pics;$("#delay").value=S.delay}
+function table(){const rows=ALL.filter(c=>inMode(c)&&(c.kind=="PLL"||S.groups.includes(c.group)));
+ $("#tbl").innerHTML="<tr><th>Case</th><th>Best</th><th>Avg</th><th>Acc</th><th>On</th></tr>"+rows.map(c=>{const s=S.stats[c.id];return `<tr><td>${c.label}</td><td>${s&&s.b!=null?fmt(s.b):"–"}</td><td>${s&&s.c?fmt(s.t/s.c):"–"}</td><td>${s&&s.n?Math.round(s.c/s.n*100)+"%":"–"}</td><td><input type="checkbox" data-id="${c.id}" ${S.off[c.id]?"":"checked"}></td></tr>`}).join("")}
+$("#modes").onclick=e=>{const m=e.target.dataset.m;if(m){S.mode=m;save();ui();table();refresh()}};
+$("#groups").onclick=e=>{const g=e.target.dataset.g;if(g){S.groups=S.groups.includes(g)?S.groups.filter(x=>x!=g):[...S.groups,g];save();ui();table();refresh()}};
+$("#smart").onchange=e=>{S.smart=e.target.checked;save()};
+$("#pics").onchange=e=>{S.pics=e.target.checked;save()};
+$("#delay").onchange=e=>{S.delay=Math.max(0,+e.target.value||0);save()};
+$("#choices").onclick=e=>{const b=e.target.closest("button");if(b){b.blur();answer(+b.dataset.i)}};
+$("#tbl").onchange=e=>{const id=e.target.dataset.id;if(id){S.off[id]=!e.target.checked;save()}};
+$("#drawer").ontoggle=()=>$("#drawer").open&&table();
+const setAll=v=>{ALL.filter(c=>inMode(c)&&(c.kind=="PLL"||S.groups.includes(c.group))).forEach(c=>S.off[c.id]=!v);save();table()};
+$("#all").onclick=()=>setAll(true);$("#none").onclick=()=>setAll(false);
+$("#reset").onclick=()=>{if(confirm("Reset all stats?")){S.stats={};ses={n:0,c:0,t:[],b:null};save();stats();table()}};
+let hT=0,hR=false,hOn=false;
+const hStart=()=>{if(phase!="wait"||hOn)return;hOn=true;hR=false;$("#stage").className="hold";hT=setTimeout(()=>{hR=true;$("#stage").className="rdy"},500)};
+const hEnd=()=>{if(!hOn)return;hOn=false;clearTimeout(hT);const go=hR&&phase=="wait";hR=false;if(go)begin();else if(phase=="wait")$("#stage").className=""};
+addEventListener("keydown",e=>{if(TAB!="quiz")return;const tg=e.target.tagName;if(tg=="INPUT"||tg=="SELECT"||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key>="1"&&e.key<="6"){if(!e.repeat)answer(+e.key-1)}
+ else if(e.code=="Space"&&tg!="BUTTON"&&tg!="SUMMARY"){e.preventDefault();if(e.repeat)return;if(phase=="right"||phase=="wrong")next();else hStart()}});
+addEventListener("keyup",e=>{if(e.code=="Space")hEnd()});
+addEventListener("blur",()=>{if(hOn){hOn=false;hR=false;clearTimeout(hT);if(phase=="wait")$("#stage").className=""}});
+$("#stage").addEventListener("pointerdown",e=>{if(phase=="wait"){e.preventDefault();hStart()}});
+$("#stage").addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("pointerup",hEnd);addEventListener("pointercancel",hEnd);
+// ---- database ----
+const NICK={21:"H",22:"Pi",23:"U",24:"T",25:"L",26:"Anti-Sune",27:"Sune"};
+const GN={Dot:"No yellow edges on top (only the center, maybe some corners): look at which corners are yellow and where their yellow stickers point.",Cross:"All four top edges are yellow. Count the yellow corners: 0 → H or Pi, 1 → Sune or Anti-Sune, 2 → U, T or L.",Line:"The yellow edges form a straight line through the center (an I-shape).",Square:"A 2×2 yellow block (a 'square') sits in one corner of the top face.",Lightning:"A lightning-bolt / zig-zag of yellow with two edges oriented.",Fish:"A fish shape: a yellow corner with edges around it as the body and another corner as the tail.",Knight:"A knight's-move pattern: a yellow corner and an edge a knight's jump apart.",Awkward:"A lopsided shape: two oriented edges with corners that don't line up neatly.","P-shape":"P-shaped: a 2×2 yellow block plus one extra edge, like the letter P.","T-shape":"T-shaped yellow pattern (a bar with a stem).","C-shape":"C-shaped yellow pattern (an arc).","W-shape":"W-shaped zig-zag of yellow.","L-shape":"L-shaped: two adjacent yellow edges plus the center form an L."};
+const U_R="Headlights on all 4 sides, one side fully solved and the other 3 edges cycling → always a U-Perm (Ua vs Ub = cycle direction).";
+const RUL={H:"Headlights on all 4 sides, and every edge is the OPPOSITE side's color → always H-Perm.",Z:"Headlights on all 4 sides, and every edge is an ADJACENT side's color → always Z-Perm.",Ua:U_R,Ub:U_R};
+const eq=(a,b)=>a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2];
+function info(c){if(c.kind=="PLL")return pllInfo(c);const st=solved();apply(st,inv(c.alg));const L=st.filter(t=>t.p[1]==1);
+ if(c.kind=="OLL"){const top=L.filter(t=>t.n[1]==1&&t.c==0),e=top.filter(t=>(t.p[0]==0)!=(t.p[2]==0)).length,k=top.filter(t=>t.p[0]&&t.p[2]).length;
+  return `${e} of 4 top edges and ${k} of 4 top corners are yellow. ${GN[c.group]||""}`}
+ let hl=0,es=0,cs=0;
+ [[0,0,1],[1,0,0],[0,0,-1],[-1,0,0]].forEach(f=>{const ct=st.find(t=>eq(t.n,f)&&t.p[0]==f[0]&&t.p[1]==0&&t.p[2]==f[2]).c,s=L.filter(t=>eq(t.n,f)),cr=s.filter(t=>t.p[0]&&t.p[2]),ed=s.find(t=>!(t.p[0]&&t.p[2]));
+  if(cr[0].c==cr[1].c)hl++;if(ed.c==ct)es++;cr.forEach(t=>{if(t.c==ct)cs++})});
+ let r=`Headlights on ${hl} of 4 sides; ${es}/4 edges and ${cs}/8 corner stickers match their centers.`;
+ if(es==4)r+=" All edges solved → a corner-only PLL (A or E).";
+ if(cs==8)r+=" All corners solved → an edge-only PLL (H, Ua, Ub or Z).";
+ return r+(RUL[c.id.slice(4)]?" <b>Rule:</b> "+RUL[c.id.slice(4)]:"")}
+// ---- 2-sided PLL recognition rules, computed from every AUF x cube rotation (16 views per case) ----
+const rel4=(x,y)=>((x-y)%4+4)%4;
+const sideDesc=x=>{const[a,b,c]=x;if(a==b&&b==c)return"B";if(a==c)return rel4(b,a)==2?"HO":"HA";if(a==b)return"L"+(rel4(c,a)==2?"O":"A");if(b==c)return"R"+(rel4(a,b)==2?"O":"A");return"N"};
+const SD={B:"a bar (all 3 stickers the same color)",HO:"headlights (the 2 corner stickers match) with the OPPOSITE color between them",HA:"headlights (the 2 corner stickers match) with an ADJACENT color between them",LO:"a block on the left (corner + edge match) and the 3rd sticker the opposite color",LA:"a block on the left (corner + edge match) and the 3rd sticker an adjacent color",RO:"a block on the right (edge + corner match) and the 3rd sticker the opposite color",RA:"a block on the right (edge + corner match) and the 3rd sticker an adjacent color",N:"3 different colors, nothing matching"};
+const RP=["the same color as","the color to the right of","the opposite color of","the color to the left of"];
+const fp=(i,v)=>i==0?"Front: "+SD2[v]:i==1?"Right: "+SD2[v]:i==2?`the front-left sticker is ${RP[v]} the far-right sticker of the Right side`:`the front edge is ${RP[v]} the right edge`;
+const SUBS=[[0],[1],[2],[3],[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[0,1,2],[0,1,3],[0,2,3],[1,2,3],[0,1,2,3]];
+let LK=null;
+function looks(){if(LK)return LK;LK={};ALL.filter(c=>c.kind=="PLL").forEach(c=>{const seen={},arr=[];for(let k=0;k<4;k++)for(let r=0;r<4;r++){const st=solved();apply(st,inv(c.alg));apply(st,pre("U",k));apply(st,pre("y",r));const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),v=[sideDesc2(F),sideDesc2(R),rel4(F[0],R[2]),rel4(F[1],R[1])],key=v.join();if(!seen[key]){seen[key]=1;arr.push(v)}}LK[c.id]=arr});return LK}
+function pllInfo(c){const K=looks(),out=[],used=new Set(),ids=Object.keys(K);
+ K[c.id].forEach(v=>{let done=false;for(const S of SUBS){if(!ids.some(id=>id!=c.id&&K[id].some(w=>S.every(i=>w[i]==v[i])))){const k=S.map(i=>i+v[i]).join();if(!used.has(k)){used.add(k);out.push(`If ${S.map(i=>fp(i,v[i])).join(" AND ")} → always <b>${c.label}</b>.`)}done=true;break}}
+  if(!done){const o=ids.filter(id=>id!=c.id&&K[id].some(w=>w.every((x,i)=>x==v[i]))).map(id=>ALL.find(a=>a.id==id).label);out.push(`If ${[0,1,2,3].map(i=>fp(i,v[i])).join(" AND ")} → <b>${c.label}</b> or ${o.join(" / ")}.`)}});
+ return `<b>How to spot it with only 2 sides</b> (valid for every AUF and rotation):<ul style="margin:4px 0 0 16px;padding:0">${out.map(r=>`<li>${r}</li>`).join("")}</ul>`}
+function dbBuild(){const f=$("#dbf").value;
+ $("#dbl").innerHTML=ALL.filter(c=>f=="All"||c.kind==f||c.group==f).map(c=>{const st=solved();apply(st,inv(c.alg));const nk=c.kind=="OLL"&&NICK[+c.id.slice(4)]?` (${NICK[+c.id.slice(4)]})`:"";
+  return `<div class="card"><svg class="big" viewBox="-210 -215 420 295">${render(st,0,true)}</svg>${thumb(c)}<div class="tx"><b>${c.label}${nk}</b>${c.sub?` · ${c.sub}`:""}<br><code>${c.alg}</code><br>${info(c)}</div></div>`}).join("")}
+// ---- PLL families (look-alike groups), signed descriptors (exact: every 2-sided look maps to exactly one PLL) ----
+const sg=d=>d==2?"O":d==1?"+":"-";
+const sideDesc2=([a,b,c])=>a==b&&b==c?"B":a==c?"H"+sg(rel4(b,a)):a==b?"L"+sg(rel4(c,a)):b==c?"R"+sg(rel4(a,b)):"N";
+const SD2={B:"a bar (all 3 stickers the same color)",HO:"headlights (the 2 corner stickers match) with the OPPOSITE color between them","H+":"headlights (the 2 corner stickers match) with the color to the RIGHT of them between","H-":"headlights (the 2 corner stickers match) with the color to the LEFT of them between",LO:"a block on the left (corner + edge match), 3rd sticker the opposite color","L+":"a block on the left (corner + edge match), 3rd sticker the color to the right of it","L-":"a block on the left (corner + edge match), 3rd sticker the color to the left of it",RO:"a block on the right (edge + corner match), 1st sticker the opposite color","R+":"a block on the right (edge + corner match), 1st sticker the color to the right of it","R-":"a block on the right (edge + corner match), 1st sticker the color to the left of it",N:"3 different colors, nothing matching"};
+const FAM=[
+["Headlights on BOTH sides (H, Z, Ua, Ub)",["H","Z","Ua","Ub"],"<b>What they share:</b> both visible sides show headlights (the two outer stickers match). <b>How to tell them apart:</b> look at the sticker between each pair of headlights. Opposite color on <u>both</u> sides → <b>H-Perm</b>. Adjacent color on both sides: the two edges lean different ways (one is the color to the RIGHT of its headlights, the other to the LEFT) → <b>Z-Perm</b>; both lean right → <b>Ua</b>; both lean left → <b>Ub</b>. If one side is a full bar it is always a U-Perm: bar on the Front → Right headlights lean right = <b>Ua</b>, opposite = <b>Ub</b>; bar on the Right → Front headlights opposite = <b>Ua</b>, lean left = <b>Ub</b>. One side opposite and the other adjacent (no bar): Front leans right + Right opposite = <b>Ua</b>; Front opposite + Right leans left = <b>Ub</b>."],
+["Blocks, no headlights (Ja, Jb, Na, Nb, V, Y)",["Ja","Jb","Na","Nb","V","Y"],"<b>What they share:</b> blocks (a corner and its edge match) and no headlights. A bar next to a block is always a <b>J-Perm</b> (blocks on the left of their side → <b>Ja</b>, on the right → <b>Jb</b>). Blocks on both sides leaning the same way: both odd stickers OPPOSITE → <b>N-Perm</b> (left blocks = <b>Nb</b>, right blocks = <b>Na</b>); one opposite and one adjacent → <b>J-Perm</b> again. Blocks on both sides leaning different ways: they touch at the front-right corner (Front block on the right + Right block on the left) → <b>V-Perm</b>; they point away from each other (Front block on the left + Right block on the right) → <b>Y-Perm</b>. If only one block is visible, open the exact rules under V and Y."],
+["Headlights with an OPPOSITE color between them (T, Gb, Gd)",["T","Gb","Gd"],"<b>What they share:</b> headlights on one side whose middle sticker is the opposite color. The other side decides: a block with an adjacent 3rd sticker → <b>T-Perm</b> (T can also show a block next to nothing, with no headlights at all). The other side shows nothing matching → <b>Gb or Gd</b>; they are mirror-like, so use their exact rules. (Opposite headlights on BOTH sides would be H, a bar on the other side would be Ua/Ub: see the first group.)"],
+["Headlights with an ADJACENT color between them (Aa, Ab, Ga, Gc, Ra, Rb)",["Aa","Ab","Ga","Gc","Ra","Rb"],"<b>What they share:</b> headlights with an adjacent-color edge on one side and a block (with an adjacent 3rd sticker) on the other. <b>Step 1:</b> does the block touch the headlights' corner (they share the front-right corner)? Yes → <b>R-Perm</b>: headlights on the Front = <b>Ra</b>, headlights on the Right = <b>Rb</b>. <b>Step 2:</b> the block is at the far end → A or G, decided by which way the headlights' edge leans. Front headlights + block at the right end of the Right side: edge leans right = <b>Aa</b>, leans left = <b>Ga</b>. Right headlights + block at the left end of the Front: edge leans left = <b>Ab</b>, leans right = <b>Gc</b>."],
+["Nothing matches (E, F)",["E","F"],"<b>What they share:</b> no headlights and no blocks. A bar on one side with nothing on the other → always <b>F-Perm</b>. If BOTH sides show 3 different colors it can be E, F, Ga, Gc, Ra, Rb, V or Y (the hardest look): compare the exact color rules under each perm. It is <b>E-Perm</b> when the front-left sticker is the color to the LEFT of the Right side's far-right sticker AND the front edge is the color to the LEFT of the right edge. It is <b>F-Perm</b> when the front-left sticker is the SAME color as the Right side's far-right sticker AND the front edge is the color to the RIGHT of the right edge."]];
+const pllCard=c=>`<div class="pc"><b>${c.label}</b> <code>${c.alg}</code><div class="v4row">${[0,1,2,3].map(r=>{const st=solved();apply(st,inv(c.alg));apply(st,pre("y",r));return `<svg viewBox="-210 -215 420 295">${render(st,0,false)}</svg>`}).join("")}</div><details><summary style="font-weight:400;font-size:12px">Exact rules for ${c.label}</summary>${pllInfo(c)}</details></div>`;
+const ollCard=c=>{const st=solved();apply(st,inv(c.alg));const nk=NICK[+c.id.slice(4)]?` (${NICK[+c.id.slice(4)]})`:"";return `<div class="card"><svg class="big" viewBox="-210 -215 420 295">${render(st,0,true)}</svg>${thumb(c)}<div class="tx"><b>${c.label}${nk}</b> · ${c.sub}<br><code>${c.alg}</code><br>${info(c)}</div></div>`};
+function dbBuild(){const f=$("#dbf").value;let h="";
+ if(f=="All"||f=="PLL")h+='<div style="font-size:12px;color:var(--mu)">Each perm shows its 4 two-sided views (the cube turned by y), then the explanation of how it differs from its look-alikes.</div>'+FAM.map(([t,ids,tx])=>`<h3>${t}</h3>`+ids.map(i=>pllCard(ALL.find(c=>c.id=="PLL:"+i))).join("")+`<div class="fam">${tx}</div>`).join("");
+ h+=ALL.filter(c=>c.kind=="OLL"&&(f=="All"||f=="OLL"||c.group==f)).map(ollCard).join("");
+ $("#dbl").innerHTML=h}
+// ---- final PLL rules: only SAME / OPPOSITE / ADJACENT between stickers (no left/right-of wording) ----
+const rl3=(x,y)=>{const d=rel4(x,y);return d==0?"S":d==2?"O":"A"};
+const sideDesc3=([a,b,c])=>a==b&&b==c?"B":a==c?"H"+rl3(b,a):a==b?"L"+rl3(c,a):b==c?"R"+rl3(a,b):"N";
+const SD3={B:"a bar (all 3 stickers the same color)",HO:"headlights (the 2 corner stickers match) with the OPPOSITE color between them",HA:"headlights (the 2 corner stickers match) with an ADJACENT color between them",LO:"a block on the left end (corner + edge match), 3rd sticker the OPPOSITE color",LA:"a block on the left end (corner + edge match), 3rd sticker an ADJACENT color",RO:"a block on the right end (edge + corner match), 1st sticker the OPPOSITE color",RA:"a block on the right end (edge + corner match), 1st sticker an ADJACENT color",N:"3 different colors, nothing matching"};
+const RN={S:"the SAME color as",O:"the OPPOSITE color of",A:"an ADJACENT color to"};
+const CN=[0,0,["Front-left","Right-right"],["Front-middle","Right-middle"],["Front-left","Right-middle"],["Front-middle","Right-right"],["Front-middle","Right-left"],["Front-right","Right-middle"]];
+const fp3=(i,v)=>i==0?"Front: "+SD3[v]:i==1?"Right: "+SD3[v]:`${CN[i][0]} is ${RN[v]} ${CN[i][1]}`;
+function looks(){if(LK)return LK;LK={};ALL.filter(c=>c.kind=="PLL").forEach(c=>{const seen={},arr=[];for(let k=0;k<4;k++)for(let r=0;r<4;r++){const st=solved();apply(st,inv(c.alg));apply(st,pre("U",k));apply(st,pre("y",r));const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),v=[sideDesc3(F),sideDesc3(R),rl3(F[0],R[2]),rl3(F[1],R[1]),rl3(F[0],R[1]),rl3(F[1],R[2]),rl3(F[1],R[0]),rl3(F[2],R[1])],key=v.join();if(!seen[key]){seen[key]=1;arr.push(v)}}LK[c.id]=arr});return LK}
+function pllInfo(c){const K=looks(),ids=Object.keys(K),out=[],used=new Set(),subs=[...Array(255).keys()].map(m=>[0,1,2,3,4,5,6,7].filter(i=>(m+1)>>i&1)).sort((a,b)=>a.length-b.length);
+ K[c.id].forEach(v=>{const S=subs.find(S=>!ids.some(id=>id!=c.id&&K[id].some(w=>S.every(i=>w[i]==v[i]))));const k=S.map(i=>i+v[i]).join();if(!used.has(k)){used.add(k);out.push(`If ${S.map(i=>fp3(i,v[i])).join(" AND ")} → always <b>${c.label}</b>.`)}});
+ return `<b>How to spot it with only 2 sides</b> (valid for every AUF and rotation):<ul style="margin:4px 0 0 16px;padding:0">${out.map(r=>`<li>${r}</li>`).join("")}</ul>`}
+const FAM2=[
+["Headlights on BOTH sides (H, Z, Ua, Ub)",["H","Z","Ua","Ub"],"<b>What they share:</b> both sides show headlights (the two outer stickers match). <b>How to tell them apart:</b> look at the sticker between each pair of headlights. OPPOSITE color on both sides → <b>H-Perm</b>. A full bar on one side → always a U-Perm: bar on the Front: ADJACENT color between the Right headlights → <b>Ua</b>, OPPOSITE → <b>Ub</b>; bar on the Right: OPPOSITE between the Front headlights → <b>Ua</b>, ADJACENT → <b>Ub</b>. No bar, one side OPPOSITE and the other ADJACENT: Front adjacent + Right opposite → <b>Ua</b>; Front opposite + Right adjacent → <b>Ub</b>. ADJACENT on both sides (Z, Ua or Ub): compare Front-left with Right-middle, and Front-middle with Right-right. Both pairs OPPOSITE, or both pairs the SAME color → <b>Z-Perm</b>. Front-left/Right-middle OPPOSITE and Front-middle/Right-right SAME → <b>Ua</b>. The other way round (SAME, then OPPOSITE) → <b>Ub</b>."],
+["Blocks, no headlights (Ja, Jb, Na, Nb, V, Y)",["Ja","Jb","Na","Nb","V","Y"],"<b>What they share:</b> blocks (a corner and its edge match) and no headlights. A bar next to a block is always a <b>J-Perm</b> (block on the left end → <b>Ja</b>, on the right end → <b>Jb</b>). Blocks on both sides at the same end (both left or both right): both 3rd stickers OPPOSITE → <b>N-Perm</b> (left = <b>Nb</b>, right = <b>Na</b>); one OPPOSITE and one ADJACENT → <b>J-Perm</b> again. Blocks on different ends: they touch at the front-right corner (Front block on the right end + Right block on the left end) → <b>V-Perm</b>; they point away from each other (Front block on the left end + Right block on the right end) → <b>Y-Perm</b>. If only one block is visible, open the exact rules under V and Y."],
+["Headlights with an OPPOSITE color between them (T, Gb, Gd)",["T","Gb","Gd"],"<b>What they share:</b> headlights on one side with the OPPOSITE color between them. <b>How to tell them apart:</b> the other side has a block with an ADJACENT 3rd sticker → <b>T-Perm</b> (T can also show one block next to nothing, with no headlights). The other side shows nothing matching → <b>Gb or Gd</b>: headlights on the Front: Front-middle vs Right-middle ADJACENT → <b>Gb</b>, OPPOSITE → <b>Gd</b>; headlights on the Right: Front-middle vs Right-middle OPPOSITE → <b>Gb</b>, ADJACENT → <b>Gd</b>. (OPPOSITE headlights on both sides is H, and a bar on the other side is Ua/Ub: see the first group.)"],
+["Headlights with an ADJACENT color between them (Aa, Ab, Ga, Gc, Ra, Rb)",["Aa","Ab","Ga","Gc","Ra","Rb"],"<b>What they share:</b> headlights with an ADJACENT color between them on one side, and a block (ADJACENT 3rd sticker) on the other. <b>Step 1:</b> does the block touch the headlights' corner (they share the front-right corner)? Front headlights + block on the left end of the Right side → <b>Ra</b>. Block on the right end of the Front + headlights on the Right → <b>Rb</b>. <b>Step 2:</b> the block is at the far end → A or G. Front headlights + block on the right end of the Right side: Front-middle and Right-left the SAME color → <b>Aa</b>, OPPOSITE → <b>Ga</b>. Right headlights + block on the left end of the Front: Front-right and Right-middle the SAME color → <b>Ab</b>, OPPOSITE → <b>Gc</b>. If the block is not visible (the other side shows nothing matching), open the exact rules."],
+["Nothing matches (E, F, and the hardest look-alikes)",["E","F"],"<b>What they share:</b> no headlights and no blocks. A bar on one side with nothing on the other → always <b>F-Perm</b>. If BOTH sides show 3 different colors it can be E, F, Ga, Gc, Ra, Rb, V or Y. Compare Front-left with Right-right: the SAME color → F, Ga, Gc, Ra or Rb (Front-middle vs Right-middle OPPOSITE → Ra or Rb; ADJACENT → F, Ga or Gc, then use the exact rules). ADJACENT → E, V or Y: compare Front-left with Right-middle, and Front-middle with Right-right. Both pairs OPPOSITE → <b>V</b>; both pairs the SAME → <b>Y</b>; one OPPOSITE and one SAME → <b>E</b>."]];
+function dbBuild(){const f=$("#dbf").value;let h="";
+ if(f=="All"||f=="PLL")h+='<div style="font-size:12px;color:var(--mu)">Each perm shows its 4 two-sided views (the cube turned by y), then the explanation of how it differs from its look-alikes.</div>'+FAM2.map(([t,ids,tx])=>`<h3>${t}</h3>`+ids.map(i=>pllCard(ALL.find(c=>c.id=="PLL:"+i))).join("")+`<div class="fam">${tx}</div>`).join("");
+ h+=ALL.filter(c=>c.kind=="OLL"&&(f=="All"||f=="OLL"||c.group==f)).map(ollCard).join("");
+ $("#dbl").innerHTML=h}
+// ---- short sentences + split PLL / OLL databases ----
+const SENT={H:`Headlights on both sides, each with the opposite color between.`,Ua:`A bar plus headlights = U-perm. Bar on Front + adjacent-color headlights on Right = Ua.`,Ub:`A bar plus headlights = U-perm. Bar on Front + opposite-color headlights on Right = Ub.`,Z:`Headlights on both sides, adjacent colors between. Front-left/Right-middle and Front-middle/Right-right are both opposite or both same.`,Ja:`A bar next to a block on the left end of its side.`,Jb:`A bar next to a block on the right end of its side.`,Na:`Blocks on the right end of both sides, 3rd stickers opposite.`,Nb:`Blocks on the left end of both sides, 3rd stickers opposite.`,V:`Two blocks touching at the front-right corner, 3rd stickers opposite.`,Y:`Two blocks pointing away from each other, 3rd stickers opposite.`,T:`Headlights with the opposite color between, plus a block on the other side.`,Gb:`Headlights (opposite between), nothing matching on the other side. Headlights on Front and Front-middle vs Right-middle adjacent = Gb.`,Gd:`Same look as Gb, but Front-middle vs Right-middle is opposite (headlights on Front).`,Aa:`Front headlights (adjacent between) + block on the Right's right end. Front-middle and Right-left same = Aa.`,Ga:`Same look as Aa, but Front-middle and Right-left are opposite = Ga.`,Ab:`Right headlights (adjacent between) + block on the Front's left end. Front-right and Right-middle same = Ab.`,Gc:`Same look as Ab, but Front-right and Right-middle are opposite = Gc.`,Ra:`Front headlights (adjacent between) + a block touching them on the Right's left end.`,Rb:`Right headlights (adjacent between) + a block touching them on the Front's right end.`,E:`3 different colors on both sides. Front-left/Right-middle opposite and Front-middle/Right-right same (or the reverse).`,F:`A bar with nothing matching on the other side is always F.`};
+const GS={Dot:`No yellow edges.`,Cross:`All 4 edges are yellow.`,Line:`Yellow edges form a straight line.`,Square:`A 2x2 yellow block in a corner.`,Lightning:`Yellow zig-zag with 2 edges.`,Fish:`Fish shape: a corner plus 2 edges.`,Knight:`A corner and an edge a knight's move apart.`,Awkward:`Lopsided yellow shape.`,'P-shape':`A 2x2 block plus an edge, like a P.`,'T-shape':`T-shaped yellow.`,'C-shape':`C-shaped yellow.`,'W-shape':`W-shaped zig-zag.`,'L-shape':`Two adjacent yellow edges form an L.`};
+const views4=c=>[0,1,2,3].map(r=>{const st=solved();apply(st,inv(c.alg));apply(st,pre('y',r));return `<svg viewBox='-210 -215 420 295'>${render(st,0,false)}</svg>`}).join('');
+const pllCard2=c=>`<div class='pc'><b>${c.label}</b> <code>${c.alg}</code><div class='v4row'>${views4(c)}</div>${SENT[c.id.slice(4)]}</div>`;
+const ollCard2=c=>{const st=solved();apply(st,inv(c.alg));const top=st.filter(t=>t.p[1]==1&&t.n[1]==1&&t.c==0),e=top.filter(t=>(t.p[0]==0)!=(t.p[2]==0)).length,k=top.filter(t=>t.p[0]&&t.p[2]).length,nk=NICK[+c.id.slice(4)]?` (${NICK[+c.id.slice(4)]})`:'';return `<div class='card'><svg class='big' viewBox='-210 -215 420 295'>${render(st,0,dbOpt.back)}</svg>${thumb(c)}<div class='tx'><b>${c.label}${nk}</b> · ${c.sub}<br><code>${c.alg}</code><br>${e} yellow edges, ${k} yellow corners on top. ${GS[c.group]}</div></div>`};
+let dbMode='';
+function dbBuild(){const f=$('#dbf').value;$('#dbfr').hidden=dbMode!='OLL';$('#tNote').hidden=dbMode!='PLL';$('#tNote').className='tg'+(dbOpt.notes?' on':'');$('#tBack').className='tg'+(dbOpt.back?' on':'');$('#tNote').textContent='✏️ Notations '+(dbOpt.notes?'ON':'OFF');$('#tBack').textContent='👁 Back colors '+(dbOpt.back?'ON':'OFF');
+ $('#legend').innerHTML=dbMode=='PLL'?`<b>Marks sit on the yellow top, next to the side sticker they describe.</b> ● = headlights (2 matching corners). <b>x</b> = the middle (or odd) sticker is adjacent. <b>o</b> = it is opposite. Thick line = bar (3 same) or block (2 same). Arrows (only when no mark can show it): <b style='color:#e91e63'>pink = opposite</b>, <b style='color:#3f51b5'>indigo = adjacent</b>, <b>black = same</b>. Each perm shows its 4 views (cube turned by y).`:`<b>Tip:</b> you can't see the back-left corner, but corner twists always add up, so deduce it from the other three.`;
+ $('#dbl').innerHTML=dbMode=='PLL'?FAM2.map(([t,ids])=>`<h3>${t}</h3>`+ids.map(i=>pllCard4(ALL.find(c=>c.id=='PLL:'+i))).join('')).join(''):`<div class='og'>`+ALL.filter(c=>c.kind=='OLL'&&(f=='All'||c.group==f)).map(ollCard2).join('')+`</div>`}
+function openDb(m){if(document.activeElement)document.activeElement.blur();dbMode=dbMode==m?'':m;$('#dbw').hidden=!dbMode;$('#bP').classList.toggle('on',dbMode=='PLL');$('#bO').classList.toggle('on',dbMode=='OLL');if(dbMode){dbBuild();$('#dbw').scrollIntoView({behavior:'smooth',block:'start'})}}
+const SH={B:`a bar`,HO:`headlights (opposite color between)`,HA:`headlights (adjacent color between)`,LO:`a block on the left end (3rd sticker opposite)`,LA:`a block on the left end (3rd sticker adjacent)`,RO:`a block on the right end (3rd sticker opposite)`,RA:`a block on the right end (3rd sticker adjacent)`,N:`no matching stickers`};
+const RS={S:`same`,O:`opposite`,A:`adjacent`};
+function viewText(c,r){const K=looks(),st=solved();apply(st,inv(c.alg));apply(st,pre('y',r));
+ const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),
+ v=[sideDesc3(F),sideDesc3(R),rl3(F[0],R[2]),rl3(F[1],R[1]),rl3(F[0],R[1]),rl3(F[1],R[2]),rl3(F[1],R[0]),rl3(F[2],R[1])],
+ others=Object.keys(K).filter(id=>id!=c.id),shared=others.some(id=>K[id].some(w=>w[0]==v[0]&&w[1]==v[1]));
+ let s2;
+ if(!shared)s2=`Only ${c.label} looks like this.`;
+ else{const subs=[];for(let m=1;m<64;m++)subs.push([2,3,4,5,6,7].filter((x,i)=>m>>i&1));subs.sort((a,b)=>a.length-b.length);
+  const S=subs.find(S=>!others.some(id=>K[id].some(w=>w[0]==v[0]&&w[1]==v[1]&&S.every(i=>w[i]==v[i]))));
+  s2=`Check: ${S.map(i=>`${CN[i][0]} vs ${CN[i][1]} = ${RS[v[i]]}`).join(', ')} → ${c.label}.`}
+ return `Front has ${SH[v[0]]}; Right has ${SH[v[1]]}. ${s2}`}
+const pllCard3=c=>`<div class='pc'><b>${c.label}</b> <code>${c.alg}</code>${[0,1,2,3].map(r=>{const st=solved();apply(st,inv(c.alg));apply(st,pre('y',r));return `<div class='vr'><svg viewBox='-210 -215 420 295'>${render(st,0,false)}</svg><div>${viewText(c,r)}</div></div>`}).join('')}</div>`;
+// ---- notation marks drawn on the yellow top, next to the side sticker they describe ----
+const P3=v=>[(v[0]-v[2])*52,(v[0]+v[2])*30-v[1]*60];
+const MP=(s,i)=>s=='F'?P3([-1+i,1.5,1.25]):P3([1.25,1.5,1-i]);
+const ARC={O:'#e91e63',A:'#3f51b5',S:'#111'},ARN={O:'pink',A:'indigo',S:'black'};
+const CP=[0,0,['F',0,'R',2],['F',1,'R',1],['F',0,'R',1],['F',1,'R',2],['F',1,'R',0],['F',2,'R',1]];
+function marks(v,S){let h='';const f=p=>p.map(n=>n.toFixed(1)).join(',');
+ const ln=(a,b,col,w)=>`<line x1='${a[0].toFixed(1)}' y1='${a[1].toFixed(1)}' x2='${b[0].toFixed(1)}' y2='${b[1].toFixed(1)}' stroke='${col}' stroke-width='${w}' stroke-linecap='round'/>`;
+ const dot=p=>`<circle cx='${p[0].toFixed(1)}' cy='${p[1].toFixed(1)}' r='8' fill='#111' stroke='#fff' stroke-width='1.5'/>`;
+ const txt=(p,t)=>`<text x='${p[0].toFixed(1)}' y='${(p[1]+9).toFixed(1)}' text-anchor='middle' font-size='28' font-weight='800' font-family='system-ui,sans-serif' fill='#111' stroke='#fff' stroke-width='2.5' paint-order='stroke'>${t}</text>`;
+ const bar=(a,b)=>ln(a,b,'#fff',8)+ln(a,b,'#111',5);
+ (S||[]).forEach(i=>{const [s1,i1,s2,i2]=CP[i],a=MP(s1,i1),b=MP(s2,i2),d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,col=ARC[v[i]],a2=[a[0]+ux*12,a[1]+uy*12],b2=[b[0]-ux*12,b[1]-uy*12];
+  const hd=(p,dx,dy)=>`<polygon points='${f(p)} ${f([p[0]-dx*16-dy*8,p[1]-dy*16+dx*8])} ${f([p[0]-dx*16+dy*8,p[1]-dy*16-dx*8])}' fill='${col}' stroke='#fff' stroke-width='1.2' stroke-linejoin='round'/>`;
+  h+=ln(a2,b2,'#fff',7)+ln(a2,b2,col,4)+hd(b2,ux,uy)+hd(a2,-ux,-uy)});
+ const side=(s,d)=>{const t=d[0],k=d.slice(1)=='O'?'o':'x';
+  if(d=='B')h+=bar(MP(s,0),MP(s,2));
+  else if(t=='H')h+=dot(MP(s,0))+dot(MP(s,2))+txt(MP(s,1),k);
+  else if(t=='L')h+=bar(MP(s,0),MP(s,1))+txt(MP(s,2),k);
+  else if(t=='R')h+=bar(MP(s,1),MP(s,2))+txt(MP(s,0),k)};
+ side('F',v[0]);side('R',v[1]);return h}
+function view3(c,r){const K=looks(),st=solved();apply(st,inv(c.alg));apply(st,pre('y',r));
+ const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),
+ v=[sideDesc3(F),sideDesc3(R),rl3(F[0],R[2]),rl3(F[1],R[1]),rl3(F[0],R[1]),rl3(F[1],R[2]),rl3(F[1],R[0]),rl3(F[2],R[1])],
+ others=Object.keys(K).filter(id=>id!=c.id),shared=others.some(id=>K[id].some(w=>w[0]==v[0]&&w[1]==v[1]));
+ let s2,S=null;
+ if(!shared)s2=`Only ${c.label} looks like this.`;
+ else{const subs=[];for(let m=1;m<64;m++)subs.push([2,3,4,5,6,7].filter((x,i)=>m>>i&1));subs.sort((a,b)=>a.length-b.length);
+  S=subs.find(S=>!others.some(id=>K[id].some(w=>w[0]==v[0]&&w[1]==v[1]&&S.every(i=>w[i]==v[i]))));
+  s2=`Check: ${S.map(i=>`${CN[i][0]} vs ${CN[i][1]} = ${RS[v[i]]} (${ARN[v[i]]} arrow)`).join(', ')} → ${c.label}.`}
+ return [render(st,0,dbOpt.back)+(dbOpt.notes?marks(v,S):''),`Front has ${SH[v[0]]}; Right has ${SH[v[1]]}. ${s2}`]}
+const pllCard4_o=c=>`<div class='pc'><b>${c.label}</b> <code>${c.alg}</code><div class='vg'>${[0,1,2,3].map(r=>{const [g,t]=view3(c,r);return `<div class='vr'><svg viewBox='-210 -215 420 295'>${g}</svg><div>${t}</div></div>`}).join('')}</div></div>`;
+// ---- rounds: skipped cases come back after all others; give up stops practice ----
+const seen=new Set(),skipQ=[];
+const refresh=()=>{seen.clear();skipQ.length=0;if(phase!='stopped')next()};
+function pick(p){
+ let c=p.filter(x=>!seen.has(x.id)&&!skipQ.includes(x.id));
+ if(!c.length){const q=skipQ.map(id=>p.find(x=>x.id==id)).filter(Boolean);
+  if(q.length){const x=q[0];skipQ.splice(skipQ.indexOf(x.id),1);seen.add(x.id);return x}
+  skipQ.length=0;seen.clear();c=p.length>1?p.filter(x=>x.id!=lastId):p}
+ const avgs=Object.values(S.stats).filter(s=>s.c).map(s=>s.t/s.c),g=avgs.length?avgs.reduce((a,b)=>a+b)/avgs.length:1;
+ const w=c.map(x=>{const s=S.stats[x.id];if(!S.smart)return 1;if(!s||!s.n)return 3;return 1+4*(1-s.c/s.n)+(s.c?Math.max(0,s.t/s.c/g-1)*2:2)});
+ let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(r>w[i]&&i<w.length-1){r-=w[i];i++}
+ seen.add(c[i].id);return c[i]}
+function skipCase(){if(phase=='ask'||phase=='wait'){clearTimeout(hT);hOn=false;cancelAnimationFrame(raf);if(cur){seen.delete(cur.id);skipQ.push(cur.id)}next()}else if(phase=='right'||phase=='wrong')next()}
+function startAgain(){seen.clear();skipQ.length=0;next()}
+function giveUp(){clearTimeout(to);clearTimeout(hT);hOn=false;cancelAnimationFrame(raf);phase='stopped';$('#stage').className='';$('#cube').innerHTML='';$('#choices').innerHTML='';$('#timer').textContent='0.000';$('#ctrl').hidden=true;
+ const a=ses.t.length?ses.t.reduce((x,y)=>x+y)/ses.t.length:null;
+ $('#fb').innerHTML=`<b>Practice stopped.</b><br>${ses.n} attempts · ${ses.n?Math.round(ses.c/ses.n*100):0}% accuracy · avg ${a?fmt(a)+'s':'–'}<br><button class='btn' id='st' style='margin-top:8px;min-height:46px'>▶ Start practice</button>`;$('#st').onclick=startAgain}
+$('#skip').onclick=()=>{if(document.activeElement)document.activeElement.blur();skipCase()};
+$('#giveup').onclick=()=>{if(document.activeElement)document.activeElement.blur();giveUp()};
+// ---- difficulty (PLL): based on what the 2-sided view shows ----
+S.diff=S.diff||'Default';
+const VC={};
+function viewClasses(c){if(VC[c.id])return VC[c.id];const out=[];for(let k=0;k<4;k++)for(let r=0;r<4;r++){const st=solved();apply(st,inv(c.alg));apply(st,pre('U',k));apply(st,pre('y',r));const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),d=[sideDesc3(F),sideDesc3(R)];out.push([k,r,d.some(x=>x[0]=='H'),d.some(x=>x=='B'||x[0]=='L'||x[0]=='R')])}return VC[c.id]=out}
+const matchViews=c=>viewClasses(c).filter(([k,r,hl,bb])=>S.diff=='Easy'?hl&&bb:S.diff=='Intermediate'?hl||bb:!hl&&!bb);
+const eligible=c=>c.kind!='PLL'||S.diff=='Default'||matchViews(c).length>0;
+const DD={Default:'Completely random.',Easy:'Always shows headlights AND a bar or block.',Intermediate:'Shows at least one bar, block or headlights.',Hard:'Shows no bar, no block and no headlights.'},DI={Default:'🎲',Easy:'🟢',Intermediate:'🟡',Hard:'🔴'};
+function diffUi(){$('#diffs').innerHTML=Object.keys(DD).map(d=>`<button data-d='${d}' class='${S.diff==d?'on':''}'>${DI[d]} ${d}</button>`).join('')+`<span style='flex-basis:100%;color:var(--mu);font-size:12px'>PLL difficulty: ${DD[S.diff]} (OLL stays random.)</span>`}
+$('#diffs').onclick=e=>{const b=e.target.closest('button');if(b){S.diff=b.dataset.d;save();diffUi();refresh()}};
+diffUi();
+let dbOpt={notes:true,back:false};
+$('#tNote').onclick=()=>{dbOpt.notes=!dbOpt.notes;dbBuild()};$('#tBack').onclick=()=>{dbOpt.back=!dbOpt.back;dbBuild()};
+$('#bP').onclick=()=>openDb('PLL');$('#bO').onclick=()=>openDb('OLL');
+$("#dbf").innerHTML=["All",...Object.keys(GR)].map(g=>`<option>${g}</option>`).join("");
+$("#dbf").onchange=dbBuild;$("#dbw").ontoggle=()=>$("#dbw").open&&dbBuild();
+ui();stats();next();
+
+// ===== v1: tabs, original database text, match game, hide timer =====
+let TAB='db';
+function openDb(m){dbMode=m;$('#bP').classList.toggle('on',m=='PLL');$('#bO').classList.toggle('on',m=='OLL');dbBuild()}
+function setTab(t){if(TAB=='quiz'&&t!='quiz'&&phase=='ask')skipCase();
+ if(TAB=='quiz'&&t!='quiz'){clearTimeout(hT);hOn=false;hR=false;if(phase=='wait')$('#stage').className=''}
+ if(TAB=='match'&&t!='match'&&M.iv){clearInterval(M.iv);M.iv=0;if(M.t0&&!M.fin){M.t0=0;mStat()}}
+ TAB=t;$('#dbw').hidden=t!='db';$('#pQuiz').hidden=t!='quiz';$('#pMatch').hidden=t!='match';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+ if(t=='db')dbBuild();if(t=='match'&&!M.n)mNew()}
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){b.blur();setTab(b.dataset.t)}};
+
+// hide timer (multiple choice)
+document.body.classList.toggle('hidet',!!S.hideT);$('#hidet').checked=!!S.hideT;
+$('#hidet').onchange=e=>{S.hideT=e.target.checked;save();document.body.classList.toggle('hidet',S.hideT)};
+
+// ---- match game: each (name + look) card is matched with its 2-side view ----
+let MS={set:'PLL',n:4,rot:true,hideT:false,best:{}};(function(){let r;try{r=JSON.parse(localStorage.getItem('llt_m')||'{}')}catch(e){return}
+ if(!isObj(r))return;
+ if(r.set==='PLL'||r.set==='OLL')MS.set=r.set;
+ if([3,4,6].includes(r.n))MS.n=r.n;
+ if(typeof r.rot==='boolean')MS.rot=r.rot;
+ if(typeof r.hideT==='boolean')MS.hideT=r.hideT;
+ MS.best=Object.create(null);
+ if(isObj(r.best))for(const k of Object.keys(r.best))if(/^(PLL|OLL)[346][rs]$/.test(k)){const v=num(r.best[k],0.001,86400,null);if(v!==null)MS.best[k]=v}})();
+const mSave=()=>{try{localStorage.setItem('llt_m',JSON.stringify(MS))}catch(e){}};
+const M={lk:[],sel:null,bad:null,mis:0,t0:0,iv:0,done:0,n:0,fin:false,el:0};
+const MCOL=['#4da3ff','#f5a623','#b36bff','#2ecc71','#ff6b9d','#19c3c3','#e5d13b','#ff8a5b'];
+const mKey=()=>MS.set+MS.n+(MS.rot?'r':'s');
+function mUi(){const sg=(arr,cur,k)=>arr.map(([v,l])=>`<button data-k='${k}' data-v='${v}' class='${cur==v?'on':''}'>${l}</button>`).join('');
+ $('#mctl').innerHTML=`<div class='row seg'>${sg([['PLL','PLL'],['OLL','OLL']],MS.set,'set')}${sg([[3,'3'],[4,'4'],[6,'6']],MS.n,'n')}</div><div class='row seg'>${sg([[0,'Same angle'],[1,'Rotated']],MS.rot?1:0,'rot')}<label><input type='checkbox' id='mhide' ${MS.hideT?'checked':''}> Hide timer</label><button class='btn' id='mnew'>🔄 New game</button></div>`}
+$('#mctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='mnew'){mNew();return}
+ const k=b.dataset.k,v=b.dataset.v;if(k=='set')MS.set=v;else if(k=='n')MS.n=+v;else MS.rot=v=='1';mSave();mNew()};
+$('#mctl').onchange=e=>{if(e.target.id=='mhide'){MS.hideT=e.target.checked;mSave();mStat()}};
+function mNew(){clearInterval(M.iv);M.t0=0;M.mis=0;M.done=0;M.sel=null;M.bad=null;M.fin=false;mUi();
+ const pk=ALL.filter(c=>c.kind==MS.set).sort(()=>Math.random()-.5).slice(0,MS.n),P=[],D=[];
+ M.n=pk.length;M.lk=pk.map(()=>false);
+ pk.forEach((c,p)=>{const k=MS.rot?Math.floor(Math.random()*4):0,r=MS.rot?Math.floor(Math.random()*4):0,st=solved();
+  apply(st,inv(c.alg));apply(st,pre('U',k));apply(st,pre('y',r));
+  const nk=c.kind=='OLL'&&NICK[+c.id.slice(4)]?`<small>${NICK[+c.id.slice(4)]}</small>`:'';
+  P.push([p,`${thumb(c)}<span class='mn'>${c.label}${nk}</span>`]);
+  D.push([p,`<svg viewBox='-175 -195 350 270'>${render(st,0,false)}</svg>`])});
+ const mk=(a,ty)=>a.sort(()=>Math.random()-.5).map(([p,h])=>`<button class='mc t${ty}' data-p='${p}' data-t='${ty}'>${h}</button>`).join('');
+ $('#mgP').innerHTML=mk(P,0);$('#mgS').innerHTML=mk(D,1);
+ $('#mfb').innerHTML='Tap a name + look card, then its 2-side view (or the other way round).';mDraw();mStat()}
+function mDraw(){document.querySelectorAll('#pMatch .mc').forEach(b=>{const p=+b.dataset.p,t=+b.dataset.t;
+ b.classList.toggle('sel',!!(M.sel&&M.sel[0]==p&&M.sel[1]==t));b.classList.toggle('bad',!!(M.bad&&M.bad.some(x=>x[0]==p&&x[1]==t)));
+ b.classList.toggle('lk',M.lk[p]);b.style.setProperty('--g',MCOL[p%MCOL.length]);b.disabled=M.lk[p]})}
+function mStat(){const b=MS.best[mKey()],tm=M.fin?M.el.toFixed(1):!M.t0?'0.0':MS.hideT?'••':((performance.now()-M.t0)/1000).toFixed(1);
+ $('#mst').innerHTML=[['Time',tm],['Matched',M.done+'/'+M.n],['Mistakes',M.mis],['Best',b?b.toFixed(1):'–']].map(([l,v],i)=>`<div><b${i?'':" id='mT'"}>${v}</b>${l}</div>`).join('')}
+function mTime(){const e=$('#mT');if(e&&!MS.hideT)e.textContent=((performance.now()-M.t0)/1000).toFixed(1)}
+function mTap(p,t){if(M.fin)return;if(!M.t0){M.t0=performance.now();clearInterval(M.iv);M.iv=setInterval(mTime,100)}
+ const s=M.sel;
+ if(!s||s[1]==t){M.sel=(s&&s[0]==p&&s[1]==t)?null:[p,t];mDraw();return}
+ if(s[0]==p){M.lk[p]=true;M.done++;M.sel=null}
+ else{M.mis++;M.bad=[s,[p,t]];M.sel=null;setTimeout(()=>{M.bad=null;mDraw()},450)}
+ mDraw();mStat();if(M.done==M.n)mFin()}
+function mFin(){clearInterval(M.iv);M.fin=true;M.el=(performance.now()-M.t0)/1000;const nb=!MS.best[mKey()]||M.el<MS.best[mKey()];if(nb)MS.best[mKey()]=M.el;mSave();mStat();
+ $('#mfb').innerHTML=`<b style='color:var(--ok)'>✓ ${M.el.toFixed(1)}s</b> · ${M.mis} mistake${M.mis==1?'':'s'}${nb?' · new best':''}<br><button class='btn' id='mag' style='margin-top:6px;min-height:46px'>▶ Play again</button>`;$('#mag').onclick=mNew}
+$('#pMatch').onclick=e=>{const b=e.target.closest('.mc');if(b&&!b.disabled){b.blur();mTap(+b.dataset.p,+b.dataset.t)}};
+
+// ---- PLL 2-side captions: point by point, abbreviations or full form ----
+// ---- notations: tinted outlines, curved arrows ----
+const OUT='#fff',ARO={O:'#ff8fb8',A:'#9aa6ff',S:OUT};
+function marks(v,S){let h='';const f=p=>p.map(n=>n.toFixed(1)).join(','),q=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+ const ln=(a,b,col,w)=>`<line x1='${a[0].toFixed(1)}' y1='${a[1].toFixed(1)}' x2='${b[0].toFixed(1)}' y2='${b[1].toFixed(1)}' stroke='${col}' stroke-width='${w}' stroke-linecap='round'/>`;
+ const dot=p=>`<circle cx='${p[0].toFixed(1)}' cy='${p[1].toFixed(1)}' r='8' fill='#111' stroke='${OUT}' stroke-width='1.8'/>`;
+ const txt=(p,t)=>`<text x='${p[0].toFixed(1)}' y='${(p[1]+9).toFixed(1)}' text-anchor='middle' font-size='28' font-weight='800' font-family='system-ui,sans-serif' fill='#111' stroke='${OUT}' stroke-width='2.5' paint-order='stroke'>${t}</text>`;
+ const bar=(a,b)=>ln(a,b,OUT,8)+ln(a,b,'#111',5);
+ (S||[]).forEach(i=>{const [s1,i1,s2,i2]=CP[i],a=MP(s1,i1),b=MP(s2,i2),d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,col=ARC[v[i]],oc=ARO[v[i]],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,cn=P3([0,1.5,0]),sg=((cn[0]-mx)*-uy+(cn[1]-my)*ux)>=0?1:-1,
+  a2=[a[0]+ux*10,a[1]+uy*10],b2=[b[0]-ux*10,b[1]-uy*10],c=[mx-uy*sg*d*.25,my+ux*sg*d*.25],
+  tn=p=>{const l=Math.hypot(p[0]-c[0],p[1]-c[1]);return [(p[0]-c[0])/l,(p[1]-c[1])/l]},
+  hd=(p,t)=>{const [dx,dy]=t;return `<polygon points='${f(p)} ${f([p[0]-dx*16-dy*8,p[1]-dy*16+dx*8])} ${f([p[0]-dx*16+dy*8,p[1]-dy*16-dx*8])}' fill='${col}' stroke='${oc}' stroke-width='1.6' stroke-linejoin='round'/>`},
+  pa=`M${q(a2)} Q${q(c)} ${q(b2)}`;
+  h+=`<path d='${pa}' fill='none' stroke='${oc}' stroke-width='9.5' stroke-linecap='round'/><path d='${pa}' fill='none' stroke='${col}' stroke-width='5.5' stroke-linecap='round'/>`});
+ const side=(s,d)=>{const t=d[0],k=d.slice(1)=='O'?'o':'x';
+  if(d=='B')h+=bar(MP(s,0),MP(s,2));
+  else if(t=='H')h+=dot(MP(s,0))+dot(MP(s,2))+txt(MP(s,1),k);
+  else if(t=='L')h+=bar(MP(s,0),MP(s,1))+txt(MP(s,2),k);
+  else if(t=='R')h+=bar(MP(s,1),MP(s,2))+txt(MP(s,0),k)};
+ side('F',v[0]);side('R',v[1]);return h}
+dbOpt.abbr=true;dbOpt.hid={};dbOpt.lg=true;
+function syncHS(){const ids=ALL.filter(c=>c.kind=='PLL').map(c=>c.id.slice(4)),n=ids.filter(i=>dbOpt.hid[i]).length;$('#hAll').disabled=n==ids.length;$('#sAll').disabled=n==0}
+const AB={B:'BBB',HO:'HOH',HA:'HXH',LO:'BBO',LA:'BBX',RO:'OBB',RA:'XBB',N:'---'};
+const FU={B:'bar',HO:'headlights, opposite color between',HA:'headlights, adjacent color between',LO:'block at the left end, odd sticker opposite',LA:'block at the left end, odd sticker adjacent',RO:'block at the right end, odd sticker opposite',RA:'block at the right end, odd sticker adjacent',N:'no matching stickers'};
+const RL3={S:'S',O:'O',A:'X'},RF={S:'same',O:'opposite',A:'adjacent'};
+const abw=s=>s[0]+s.split('-')[1][0].toUpperCase(),cw=s=>`<span class='ab'>${s}</span>`,cq=s=>`<span class='ab'>“${s}”</span>`;
+const fw=s=>`<span class='fu'>${s}</span>`;
+const sidePt=(n,k)=>dbOpt.abbr?`${n} ${cq(AB[k])}`:`${n}: ${fw(FU[k])}`;
+const pairPt=(i,k)=>{const [a,b]=CN[i];if(k=='S')return dbOpt.abbr?`${cw(abw(a))} ${cw('=')} ${cw(abw(b))}`:`${fw(a)} = ${fw(b)}`;return dbOpt.abbr?`${cw(abw(a))} and ${cw(abw(b))} ${cq(RL3[k])}`:`${fw(a)} and ${fw(b)}: ${fw(RF[k])}`};
+function view3(c,r){const st=solved();apply(st,inv(c.alg));apply(st,pre('y',r));return view3s(c,st,dbOpt.back,dbOpt.notes,0)}
+function view3s(c,st,back,notes,sh){const K=looks();
+ const L=st.filter(t=>t.p[1]==1),F=L.filter(t=>t.n[2]==1).sort((a,b)=>a.p[0]-b.p[0]).map(t=>t.c-2),R=L.filter(t=>t.n[0]==1).sort((a,b)=>b.p[2]-a.p[2]).map(t=>t.c-2),
+ v=[sideDesc3(F),sideDesc3(R),rl3(F[0],R[2]),rl3(F[1],R[1]),rl3(F[0],R[1]),rl3(F[1],R[2]),rl3(F[1],R[0]),rl3(F[2],R[1])],
+ same=Object.keys(K).filter(id=>id!=c.id&&K[id].some(w=>w[0]==v[0]&&w[1]==v[1]));
+ let S=null;
+ if(same.length){const subs=[];for(let m=1;m<64;m++)subs.push([2,3,4,5,6,7].filter((x,i)=>m>>i&1));subs.sort((a,b)=>a.length-b.length);
+  S=subs.find(q=>!same.some(id=>K[id].some(w=>w[0]==v[0]&&w[1]==v[1]&&q.every(i=>w[i]==v[i]))))||[2,3,4,5,6,7]}
+ const pts=[sidePt('Front',v[0]),sidePt('Right',v[1]),...(S||[]).map(i=>pairPt(i,v[i]))];
+ return [render(st,sh||0,back)+(notes?marks(v,S):''),`<ul class='pts'>${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`,v]}
+function pllCard4(c){const id=c.id.slice(4),h=!!dbOpt.hid[id];return `<div class='pc'><button class='pnm' data-id='${id}'>${h?'▸':'▾'} ${c.label}</button><div class='pb' ${h?'hidden':''}><code>${c.alg}</code><div class='vg'>${[0,1,2,3].map(r=>{const [g,t]=view3(c,r);return `<div class='vr'><svg viewBox='-175 -195 350 270'>${g}</svg><div>${t}</div></div>`}).join('')}</div></div></div>`}
+const bul=a=>`<ul class='lgl'>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function lgPLL(){const k=cw;let h=bul([`<b>Marks sit on the yellow top, next to the side sticker they describe.</b>`,`● = headlights (2 matching corners).`,`<b>x</b> = the middle (or odd) sticker is adjacent.`,`<b>o</b> = it is opposite.`,`Thick line = bar (3 same) or block (2 same).`,`Arrows (only when no mark can show it): <b style="color:#e91e63">pink = opposite</b>, <b style="color:#3f51b5">indigo = adjacent</b>, <b>black = same</b>.`,`Each perm shows its 4 views (cube turned by y).`]);
+ if(dbOpt.abbr)h+=`<b>Codes</b> (read each side as you see it):`+bul([`${k('HOH')} headlights, opposite`,`${k('HXH')} headlights, adjacent`,`${k('BBB')} bar`,`${k('BBO')} / ${k('BBX')} block, odd sticker opposite / adjacent (${k('OBB')} / ${k('XBB')} when the block is at the other end)`,`${k('---')} no match`,`${k('FL')} ${k('FM')} ${k('FR')} / ${k('RL')} ${k('RM')} ${k('RR')} = Front and Right stickers`,`${k('O')} opposite, ${k('X')} adjacent, ${k('=')} same (e.g. ${k('FL')} ${k('=')} ${k('RR')})`]);
+ return h}
+const dbBuild0=dbBuild;
+dbBuild=function(){dbBuild0();const P=dbMode=='PLL',b=$('#tAbbr');b.hidden=!P;b.className='tg'+(dbOpt.abbr?' on':'');b.textContent='🔤 '+(dbOpt.abbr?'Abbreviations':'Full form');$('#dbhs').hidden=!P;
+ const body=P?lgPLL():$('#legend').innerHTML;$('#legend').innerHTML=`<button class='lgt' id='lgt'>${dbOpt.lg?'▾':'▸'} Explanation</button><div id='lgb' ${dbOpt.lg?'':'hidden'}>${body}</div>`;syncHS()};
+$('#legend').addEventListener('click',e=>{if(e.target.closest('#lgt')){dbOpt.lg=!dbOpt.lg;$('#lgb').hidden=!dbOpt.lg;$('#lgt').textContent=(dbOpt.lg?'▾':'▸')+' Explanation'}});
+$('#dbl').addEventListener('click',e=>{const b=e.target.closest('.pnm');if(!b)return;const id=b.dataset.id,h=!dbOpt.hid[id];dbOpt.hid[id]=h;b.nextElementSibling.hidden=h;b.textContent=(h?'▸ ':'▾ ')+ALL.find(c=>c.id=='PLL:'+id).label;syncHS()});
+$('#hAll').onclick=()=>{ALL.filter(c=>c.kind=='PLL').forEach(c=>dbOpt.hid[c.id.slice(4)]=true);dbBuild()};$('#sAll').onclick=()=>{dbOpt.hid={};dbBuild()};
+$('#tAbbr').onclick=()=>{dbOpt.abbr=!dbOpt.abbr;dbBuild()};$('#dbf').onchange=()=>dbBuild();
+
+openDb('PLL');
+</script></body></html>
