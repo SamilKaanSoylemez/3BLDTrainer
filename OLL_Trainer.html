@@ -140,7 +140,7 @@ const BYSUB={};DATA.forEach(c=>(BYSUB[c.sub]=BYSUB[c.sub]||[]).push(c));
 const TABS=['All',...Object.keys(GROUPS)],CN={W:'White',Y:'Yellow',G:'Green',B:'Blue',R:'Red',O:'Orange'},SN=['Default','Learning','Learnt'];
 const LS=(()=>{try{localStorage.setItem('_t','1');return localStorage}catch(e){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v}}}})();
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-const DEF={top:'Y',front:'G',speed:1,lb:false,lt:false,ghost:true,allc:false,allOri:false,theme:'dark'};
+const DEF={top:'Y',front:'G',speed:1,lb:false,lt:false,ghost:true,allc:true,allOri:false,theme:'dark'};
 function loadS(){let r={};try{const p=JSON.parse(LS.getItem('oll_v1')||'{}');if(p&&typeof p==='object'&&!Array.isArray(p))r=p}catch(e){}
  const byId=new Map(DATA.map(c=>[c.id,c])),s={...DEF,st:{},main:{}},isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
  if(isObj(r.st))for(const k of Object.keys(r.st)){const[id,n]=k.split('#'),c=byId.get(id),i=+n,v=r.st[k];if(c&&Number.isInteger(i)&&i>=0&&i<c.algs.length&&(v===1||v===2))s.st[k]=v}
