@@ -100,6 +100,38 @@ An interactive, single-file First Two Layers (F2L) trainer covering all 41 stand
   * Animates any main or alternative algorithm on a 3D HTML5 Canvas cube with adjustable speed (`0.25×`–`4.00×`), step-by-step playback controls (Play/Pause, Previous, Next, Restart, clickable move chips), keyboard shortcuts (`Space`, `←`, `→`, `Esc`), and toggleable hidden back-face stickers.
   * Includes Dark/Light theme switching, smart list sorting (*Learning algs at top*, *Learnt algs at bottom*), and full JSON Export / Import and main-algorithm reset with `localStorage` validation.
 
+### 7. PLL Trainer — 21-Case PLL Reference, Learning Tracker & 3D Visualizer
+
+A standalone Permutation of the Last Layer (PLL) trainer covering all **21 standard PLL cases** across **3 permutation categories** (*Adj Swap*, *Opp Swap*, and *EPLL*) with **80+ algorithms**.
+
+* **Category & Case Filtering:**
+  * Filter by permutation category tab (*Adjacent Swap*, *Opposite Swap*, *Edges Only [EPLL]*), individual PLL case (`Aa` through `Z`), learning status (*Default*, *Learning*, *Learnt*), or instant search across case names and algorithm notation.
+* **Isometric 3D SVG Diagrams & Last-Layer Color Masking:**
+  * Displays an isometric 3D SVG preview for every PLL case with floating back-face stickers matching your selected **Top** and **Front** cube orientation.
+  * Highlights Last Layer stickers while greying out the F2L layers by default for clear permutation recognition, with a **Show all cube colors** toggle to view the full cube.
+* **Algorithm Management & Setup Generator:**
+  * Presents a primary algorithm alongside expandable **Alternatives** for each case, letting you promote any alternative with **Make main** and track individual learning progress (*Default*, *Learning*, *Learnt*).
+  * Includes a one-click **Setup** toggle and copy button displaying the exact setup sequence from solved for every case.
+* **Interactive 3D Cube Visualizer & JSON Backup:**
+  * Plays any main or alternative algorithm on a 3D HTML5 Canvas cube with adjustable playback speed (`0.25×`–`4.00×`), step-by-step controls (`Play/Pause`, `Previous`, `Next`, `Restart`, clickable move chips), keyboard shortcuts (`Space`, `←`, `→`, `Esc`), and toggleable translucent hidden back-face stickers.
+  * Tracks global completion progress (*Learnt* / *Learning* / *To go*), supports smart list sorting (*Learning algs at top*, *Learnt algs at bottom*), Dark/Light themes, and full **JSON Export / Import** and main-algorithm reset with `localStorage` validation.
+
+### 8. OLL Trainer — 57-Case OLL Reference, Learning Tracker & 3D Visualizer
+
+A standalone Orientation of the Last Layer (OLL) trainer covering all **57 standard OLL cases** organized across **14 visual shape groups** (*Dot Case*, *Square Shapes*, *Lightning Shapes*, *Fish Shapes*, *Knight Move Shapes*, *OCLL*, *All Corners Oriented*, *Awkward Shapes*, *P Shapes*, *T Shapes*, *C Shapes*, *W Shapes*, *L Shapes*, and *Line Shapes*) with **220+ algorithms**.
+
+* **Shape-Group & Case Filtering:**
+  * Filter by any of the 14 shape-group tabs, individual OLL case (`OLL 1`–`OLL 57`), learning status (*Default*, *Learning*, *Learnt*), or live text search across case IDs, shape descriptions, and algorithm notation.
+* **Isometric 3D SVG Diagrams & Top-Sticker Highlighting:**
+  * Renders an isometric 3D SVG diagram with translucent rear-face stickers tailored to your chosen **Top** and **Front** color scheme.
+  * Illuminates only the top-color stickers on the Last Layer while greying out all other stickers by default to isolate the OLL pattern, with a **Show all cube colors** toggle for full-cube visibility.
+* **Algorithm Management & Setup Generator:**
+  * Displays a primary algorithm and expandable **Alternatives** for every case, allowing you to promote any alternative with **Make main** and track individual statuses (*Default*, *Learning*, *Learnt*).
+  * Provides an expandable, copyable **Setup** scramble from solved for every case.
+* **Interactive 3D Cube Visualizer & JSON Backup:**
+  * Animates any main or alternative algorithm on a 3D HTML5 Canvas cube with adjustable speed (`0.25×`–`4.00×`), step-by-step controls (`Play/Pause`, `Previous`, `Next`, `Restart`, clickable move chips), keyboard shortcuts (`Space`, `←`, `→`, `Esc`), and toggleable hidden back-face stickers.
+  * Features a live global progress bar (*Learnt* / *Learning* / *To go*), smart list sorting (*Learning algs at top*, *Learnt algs at bottom*), Dark/Light theme switching, and full **JSON Export / Import** and main-algorithm reset with `localStorage` validation.
+
 ## Getting Started
 
 1. Clone or download this repository:
