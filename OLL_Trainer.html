@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><script>try{const s=JSON.parse(localStorage.getItem("oll_v1")||"{}");if(s.theme==="dark"||s.theme==="light")document.documentElement.dataset.theme=s.theme}catch(e){}</script><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OLL Trainer</title>
+<style>
+:root{--bg:#e3e8ee;--card:#f8fafc;--ink:#18212d;--mute:#5d6b7c;--line:#c6cfda;--acc:#2a4fbf;--surf:#fff;--ui:"Bahnschrift","Avenir Next","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+html[data-theme=dark]{color-scheme:dark;--bg:#0c121b;--card:#141c28;--surf:#1c2736;--ink:#e6ecf4;--mute:#93a3b8;--line:#2a394e;--acc:#3b63d4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--ui)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header.top{max-width:1280px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em}h1 small{display:block;font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-top:6px}
+.prog{min-width:260px;flex:0 1 340px}.prog .bar{height:10px;background:var(--surf);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex}
+.prog .bar i{display:block;height:100%}.prog p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.tools{max-width:1280px;margin:0 auto;padding:10px 20px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.tools input[type=search],.tools select,.set select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf);color:var(--ink)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{padding:6px 12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:8px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.sw{display:flex;align-items:center;gap:8px;user-select:none;cursor:pointer}
+label.sw input{appearance:none;width:38px;height:22px;border-radius:12px;background:#aab5c3;position:relative;transition:background .15s;cursor:pointer;margin:0}
+label.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+label.sw input:checked{background:var(--acc)}label.sw input:checked::after{transform:translateX(16px)}
+.cl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+#count{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}.tr input[type=search]{width:190px;flex:0 1 190px;min-width:140px}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:12px}
+.card.s1{border-left-color:#ffd500}.card.s2{border-left-color:#1fa851}.card.s0{border-left-color:var(--line)}
+.dg{flex:none;width:90px;height:90px}.body{flex:1;min-width:0}
+.hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.hd b{font-size:19px;letter-spacing:-.01em}.hd span{font-size:12.5px;color:var(--mute)}
+.alg{font:600 14px/1.45 var(--mono);word-spacing:.15em;margin:6px 0;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:5px 11px}.btn:hover{border-color:var(--ink)}
+.btn.play{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.pair{display:flex;gap:10px;flex-basis:100%}.seg{display:inline-flex;gap:6px}.dot{width:22px;height:22px;border-radius:50%;border:2px solid #9aa6b5;padding:0}
+.dot.d0{background:#fff}.dot.d1{background:#ffd500}.dot.d2{background:#1fa851}.dot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.alts{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.alt{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--line)}.alt:last-child{border:0}
+.alt .alg{grid-column:1/3;margin:0}.alt .row{grid-column:1/3;gap:8px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:50px}
+.modal{position:fixed;inset:0;background:rgba(15,22,32,.62);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+.modal.open{display:flex}
+.panel{background:#121a26;color:#e9eef5;border-radius:14px;width:min(640px,100%);max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:10px}.panel h2{margin:0;font-size:18px}
+.panel .btn{background:#1d2837;border-color:#34455c;color:#e9eef5}.panel .btn:hover:not(:disabled){border-color:#8fb0ff}.panel .btn:disabled{opacity:.4;cursor:default}
+.panel .btn.play{background:var(--acc);border-color:var(--acc)}
+canvas{width:100%;height:380px;background:radial-gradient(circle at 50% 40%,#25344a,#121a26 70%);border-radius:10px;display:block}
+#chips{display:flex;flex-wrap:wrap;gap:5px}.chip{font:600 14px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid #34455c;background:#1d2837;color:#9fb0c6}
+.chip.done{color:#e9eef5;background:#2b3d56}.chip.cur{border-color:#ffd500;color:#ffd500}
+.ctl{display:flex;gap:8px;justify-content:center;align-items:center}.ctl .btn{min-width:56px;padding:9px 12px;font-size:16px}.ctl .play{min-width:110px}
+.set{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;font-size:14px}
+.set select{background:#1d2837;border-color:#34455c;color:#e9eef5}.set .cl{color:#b6c3d4}
+.set input[type=range]{accent-color:#ffd500;width:150px}
+.hr{display:flex;gap:18px;align-items:center;padding-right:196px}.hr .prog{min-width:200px;flex:1 1 300px}.theme{flex:none}
+.fx{position:fixed;top:48px;right:calc(max(0px,(100% - 1280px)/2) + 20px);display:flex;gap:18px;align-items:center;z-index:15}
+.tools{padding-right:216px}.tr{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.theme{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surf);display:grid;place-items:center;padding:0}.theme:hover{border-color:var(--ink)}.theme svg{width:22px;height:22px;display:block}
+.panel p{margin:0;color:#9fb0c6;font-size:14px}.panel section{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #2a394e}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap}.panel .btn.danger{border-color:#c0504d;color:#ff9b98}
+.btn.ic{display:inline-flex;align-items:center;gap:8px}.btn.ic svg{width:17px;height:17px;flex:none}
+.panel.sm{width:min(520px,100%)}#cm{z-index:40}#smMsg{min-height:20px;color:#ffd500}
+.gear{display:flex;align-items:center;gap:8px;padding:0 14px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}.gear:hover{border-color:var(--ink)}.gear svg{width:20px;height:20px}
+.tr[hidden]{display:none}.scr{margin:6px 0;padding:7px 9px;border:1px dashed var(--line);border-radius:8px;background:var(--surf)}.scr small{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}.scr .alg{margin:2px 0 6px}.scr .btn{padding:3px 9px;font-size:13px}.tabs.sub button{padding:4px 10px;font-size:13.5px;background:transparent}.tabs.sub button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grp{grid-column:1/-1;padding:14px 2px 2px;border-bottom:2px solid var(--line);margin-bottom:-2px}.grp:first-child{padding-top:0}
+.grp .gt{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}.grp .gt b{font-size:22px;letter-spacing:-.02em}.grp .gt span{font-weight:600}
+.grp .gt em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}.grp p{margin:3px 0 8px;font-size:13.5px;color:var(--mute)}
+@media(max-width:760px){.fx{top:10px;right:10px;gap:8px}.fx .gear{width:44px;padding:0;justify-content:center}.fx .gear span{display:none}
+ .hr{padding-right:0}header.top h1{padding-right:110px}.tools{padding-right:20px;position:static}}
+@media(max-width:480px){h1{font-size:34px}.card{flex-direction:column}canvas{height:280px}}
+.dg{width:150px;height:150px;align-self:center}.dg svg{width:100%;height:100%}main{grid-template-columns:repeat(4,minmax(0,1fr))}.card{flex-direction:column}@media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){main{grid-template-columns:1fr}}.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.hd b{font-size:18px}.grp p b{color:var(--ink)}
+.tools select:disabled{opacity:.45;cursor:not-allowed}.dd{position:relative}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:150px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf);color:var(--ink)}.dd-btn:hover{border-color:var(--ink)}.dd-btn svg{width:14px;height:14px;flex:none}
+.ddl{display:inline-flex;align-items:center;gap:8px}
+.dd-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;z-index:30;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.25)}.dd-menu[hidden]{display:none}
+.dd-opt{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;background:none;color:var(--ink);border-radius:6px;text-align:left;white-space:nowrap}.dd-opt:hover,.dd-opt[aria-selected=true]{background:var(--card)}
+.pd{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #9aa6b5;flex:none}.pd.d0{background:#fff}.pd.d1{background:#ffd500}.pd.d2{background:#1fa851}
+</style></head><body>
+<header class="top"><h1>OLL Trainer<small id="sub"></small></h1>
+<div class="hr"><div class="prog"><div class="bar"><i id="pl" style="background:#1fa851"></i><i id="pg" style="background:#ffd500"></i></div><p id="pt"></p></div></div></header>
+<div class="fx"><button class="gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg><span>Settings</span></button><button class="theme" id="theme" data-act="theme"></button></div>
+<div class="tools">
+<div class="tr"><div class="tabs" id="tabs"></div><span id="count"></span></div>
+<div class="tr" id="subrow" hidden><div class="tabs sub" id="subtabs"></div></div>
+<div class="tr"><input type="search" id="q" placeholder="Search case or alg" aria-label="Search">
+<div class="dd" id="sfdd"><input type="hidden" id="sf" value="-1"><button type="button" class="dd-btn" id="sfb" data-act="sfopen" aria-haspopup="listbox" aria-expanded="false" aria-label="Status filter"><span class="ddl" id="sfl"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd-menu" id="sfm" role="listbox" hidden></div></div>
+</div>
+<div class="tr"><label class="sw"><input type="checkbox" id="lt"> Learning algs at top</label>
+<label class="sw"><input type="checkbox" id="lb"> Learnt algs at bottom</label></div>
+<div class="tr"><label class="cl">Top <select data-set="top"></select></label><label class="cl">Front <select data-set="front"></select></label>
+<label class="sw"><input type="checkbox" data-opt="allc"> Show all cube colors</label></div>
+</div>
+<main id="list"></main>
+<div class="modal" id="modal"><div class="panel" role="dialog" aria-modal="true">
+<header><h2 id="pTitle"></h2><button class="btn" data-act="close" aria-label="Close">✕</button></header>
+<canvas id="cv"></canvas><div id="chips"></div>
+<div class="ctl"><button class="btn" data-act="rs" title="Restart">⏮</button><button class="btn" data-act="pv" title="Previous move (←)">◀</button><button class="btn play" data-act="pp" id="pp">▶ Play</button><button class="btn" data-act="nx" title="Next move (→)">▶</button></div>
+<div class="set"><label class="cl">Speed <input type="range" min="0.25" max="4" step="0.05" data-set="speed"><b id="spv"></b></label></div>
+<div class="set"><label class="cl">Top <select data-set="top"></select></label><label class="cl">Front <select data-set="front"></select></label></div>
+<div class="set"><label class="sw cl"><input type="checkbox" data-opt="allc"> Show all cube colors</label>
+<label class="sw cl"><input type="checkbox" id="gh"> Show hidden faces behind</label></div>
+</div></div>
+<div class="modal" id="sm"><div class="panel sm" role="dialog" aria-modal="true">
+<header><h2>Settings &amp; data</h2><button class="btn" data-act="sclose" aria-label="Close">✕</button></header>
+<section><p>Save your progress and settings to a file, or load one to replace what you have now.</p>
+<div class="row"><button class="btn play ic" data-act="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 15V4M8 8l4-4 4 4"/></svg>Export settings</button><button class="btn ic" data-act="imp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 4v11M8 11l4 4 4-4"/></svg>Import settings</button><input type="file" id="imp" accept=".json,application/json" hidden></div></section>
+<section><p id="mc"></p><div class="row"><button class="btn danger" data-act="rmain">Reset main algs</button></div></section>
+<p id="smMsg" role="status"></p></div></div>
+<div class="modal" id="cm"><div class="panel sm" role="alertdialog" aria-modal="true"><h2>Are you sure?</h2><p id="cmMsg" style="color:#e9eef5;font-size:15px"></p>
+<div class="row" style="justify-content:flex-end"><button class="btn" id="cmNo">Cancel</button><button class="btn danger" id="cmOk"></button></div></div></div>
+<script>
+const NRM=[[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]];
+const CV={W:[0,1,0],Y:[0,-1,0],G:[0,0,1],B:[0,0,-1],R:[1,0,0],O:[-1,0,0]};
+const HEX={W:'#f3f3ee',Y:'#ffd500',G:'#17a34a',B:'#1d5fd6',R:'#d62828',O:'#ff7f1e'};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const colorFromVec=v=>Object.keys(CV).find(k=>CV[k][0]===v[0]&&CV[k][1]===v[1]&&CV[k][2]===v[2]);
+function rot(v,ax,k){k=((k%4)+4)%4;const c=[1,0,-1,0][k],s=[0,1,0,-1][k],[x,y,z]=v;
+ if(ax==='x')return[x,y*c-z*s,y*s+z*c];if(ax==='y')return[z*s+x*c,y,z*c-x*s];return[x*c-y*s,x*s+y*c,z];}
+function solved(){const a=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+ const p=[x,y,z];a.push({id:p.join(),p,s:NRM.map(n=>{const q=[x+n[0],y+n[1],z+n[2]];
+ return{n,f:q.some(t=>Math.abs(t)===2)?NRM.findIndex(m=>m[0]===n[0]&&m[1]===n[1]&&m[2]===n[2]):-1}})});}return a;}
+const MV={U:['y',-1,p=>p[1]===1],D:['y',1,p=>p[1]===-1],R:['x',-1,p=>p[0]===1],L:['x',1,p=>p[0]===-1],
+ F:['z',-1,p=>p[2]===1],B:['z',1,p=>p[2]===-1],M:['x',1,p=>p[0]===0],E:['y',1,p=>p[1]===0],S:['z',-1,p=>p[2]===0],
+ x:['x',-1,()=>true],y:['y',-1,()=>true],z:['z',-1,()=>true],
+ u:['y',-1,p=>p[1]>=0],d:['y',1,p=>p[1]<=0],r:['x',-1,p=>p[0]>=0],l:['x',1,p=>p[0]<=0],f:['z',-1,p=>p[2]>=0],b:['z',1,p=>p[2]<=0]};
+function parseAlg(str){const out=[];for(const t of str.replace(/[()\[\]]/g,' ').split(/\s+/).filter(Boolean)){
+ const m=t.match(/^([UDFLRBMESxyzudfblr])(w?)(\d*)('?)(\d*)('?)$/);if(!m)throw new Error('bad token '+t);
+ let L=m[1];if(m[2]==='w')L=L.toLowerCase();const n=parseInt(m[3]||m[5]||'1');const pr=m[4]||m[6];
+ const d=MV[L];out.push({t,ax:d[0],k:d[1]*n*(pr?-1:1),sel:d[2]});}return out;}
+const inv=m=>({...m,k:-m.k,t:m.t.endsWith("'")?m.t.slice(0,-1):m.t+"'"});
+function applyMove(cs,m){for(const c of cs)if(m.sel(c.p)){c.p=rot(c.p,m.ax,m.k);for(const s of c.s)s.n=rot(s.n,m.ax,m.k);}}
+function caseState(moves){const cs=solved();for(let i=moves.length-1;i>=0;i--)applyMove(cs,inv(moves[i]));return cs;}
+function centerPos(cs){return NRM.map(n=>cs.find(c=>c.id===n.join()).p);}
+function scheme(T,F,cp){const up=CV[T],fr=CV[F],rt=cross(up,fr);
+ return cp.map(q=>colorFromVec([0,1,2].map(i=>q[0]*rt[i]+q[1]*up[i]+q[2]*fr[i])));}
+
+const DATA=[{"id": "OLL 1", "set": "Dot Case", "sub": "OLL 1", "slot": 0, "setup": "F R' F' R U2' F R' F' R2' U2' R'", "algs": ["R U2 R2 F R F' U2 R' F R F'", "y R U' R2 D' r U' r' D R2 U R'", "f R U R' U' R f' U' r' U' R U M'", "L' U2 L2 F' L' F U2 L F' L' F"]}, {"id": "OLL 2", "set": "Dot Case", "sub": "OLL 2", "slot": 0, "setup": "f U R U' R' f' F U R U' R' F'", "algs": ["y' R U' R2 D' r U r' D R2 U R'", "F R U R' U' S R U R' U' f'", "y r U r' U2 R U2 R' U2 r U' r'", "F R U R' U' F' f R U R' U' f'"]}, {"id": "OLL 3", "set": "Dot Case", "sub": "OLL 3", "slot": 0, "setup": "F U R U' R' F' U f U R U' R' f' y", "algs": ["y' f R U R' U' f' U' F R U R' U' F'", "y R' F2 R2 U2 R' F R U2 R2 F2 R", "r' R2 U R' U r U2 r' U M'", "M R U R' U r U2 r' U M'"]}, {"id": "OLL 4", "set": "Dot Case", "sub": "OLL 4", "slot": 0, "setup": "F U R U' R' F' U' f U R U' R' f' y", "algs": ["y' R' F2 R2 U2 R' F' R U2 R2 F2 R", "y' f R U R' U' f' U F R U R' U' F'", "R' F R F' U' S R' U' R U R S'", "y F U R U' R' F' U' F R U R' U' F'"]}, {"id": "OLL 5", "set": "Square Shapes", "sub": "OLL 5", "slot": 0, "setup": "r' U' R U' R' U2' r", "algs": ["r' U2 R U R' U r", "y2 l' U2 L U L' U l", "y2 R' F2 r U r' F R", "y2 R' F2 L F L' F R"]}, {"id": "OLL 6", "set": "Square Shapes", "sub": "OLL 6", "slot": 0, "setup": "r U R' U R U2' r'", "algs": ["r U2 R' U' R U' r'", "F U' R2 D R' U' R D' R2 U F'", "y2 l U2 L' U' L U' l'", "L F2 l' U' l F' L'"]}, {"id": "OLL 7", "set": "Lightning Shapes", "sub": "OLL 7", "slot": 0, "setup": "r U2' R' U' R U' r'", "algs": ["r U R' U R U2 r'", "S' R U R' U R U2 R' U S", "L' U2 L U2 L F' L' F", "y2 f R U R' U' f' y2 F R' F' r U R U' r'"]}, {"id": "OLL 8", "set": "Lightning Shapes", "sub": "OLL 8", "slot": 0, "setup": "r' U2' R U R' U r y2'", "algs": ["y2 r' U' R U' R' U2 r", "l' U' L U' L' U2 l", "R U2 R' U2 R' F R F'", "R' F' r U' r' F2 R"]}, {"id": "OLL 9", "set": "Fish Shapes", "sub": "OLL 9", "slot": 0, "setup": "F U R U' R2' F' R U R U' R' y'", "algs": ["y R U R' U' R' F R2 U R' U' F'", "R U2 R' U' S' R U' R' S", "y' L' U' L U' L F' L' F L' U2 L", "y2 F' U' F r U' r' U r U r'"]}, {"id": "OLL 10", "set": "Fish Shapes", "sub": "OLL 10", "slot": 0, "setup": "R U2' R' F R' F' R U' R U' R'", "algs": ["R U R' U R' F R F' R U2 R'", "y F U F' R' F R U' R' F' R", "y M' R' U2 R U R' U R U M", "y2 L' U' L U L F' L2 U' L U F"]}, {"id": "OLL 11", "set": "Lightning Shapes", "sub": "OLL 11", "slot": 0, "setup": "M U' R U2' R' U' R U' R2' r", "algs": ["r' R2 U R' U R U2 R' U M'", "y2 r U R' U R' F R F' R U2 r'", "M R U R' U R U2 R' U M'", "S R U R' U R U2 R' U2 S'"]}, {"id": "OLL 12", "set": "Lightning Shapes", "sub": "OLL 12", "slot": 0, "setup": "F U R U' R' F' U' F U R U' R' F'", "algs": ["y' M' R' U' R U' R' U2 R U' M", "F R U R' U' F' U F R U R' U' F'", "y' S R' U' R U' R' U2 R U2 S'", "y M L' U' L U' L' U2 L U' M'"]}, {"id": "OLL 13", "set": "Knight Move Shapes", "sub": "OLL 13", "slot": 0, "setup": "F' U' F r U' r' U r U r'", "algs": ["F U R U2 R' U' R U R' F'", "F U R U' R2 F' R U R U' R'", "r U' r' U' r U r' F' U F", "y2 f R U R2 U' R' U R U' f'"]}, {"id": "OLL 14", "set": "Knight Move Shapes", "sub": "OLL 14", "slot": 0, "setup": "F U F' R' F R U' R' F' R", "algs": ["R' F R U R' F' R F U' F'", "r U R' U' r' F R2 U R' U' F'", "l' U l U l' U' l F U' F'", "S R U R' U' R' F R2 U R' U' f'"]}, {"id": "OLL 15", "set": "Knight Move Shapes", "sub": "OLL 15", "slot": 0, "setup": "r' U' r U' R' U R r' U r", "algs": ["r' U' r R' U' R U r' U r", "y2 l' U' l L' U' L U l' U l", "r' U' M' U' R U r' U r", "y2 R' F' R L' U' L U R' F R"]}, {"id": "OLL 16", "set": "Knight Move Shapes", "sub": "OLL 16", "slot": 0, "setup": "r U r' U R U' R' r U' r'", "algs": ["r U r' R U R' U' r U' r'", "r U M U R' U' r U' r'", "y2 R' F R U R' U' F' R U' R' U2 R", "y2 l U l' L U L' U' l U' l'"]}, {"id": "OLL 17", "set": "Dot Case", "sub": "OLL 17", "slot": 0, "setup": "F R' F' R U2' F R' F' R U' R U' R'", "algs": ["R U R' U R' F R F' U2 R' F R F'", "y2 F R' F' R U S' R U' R' S", "y2 F R' F' R2 r' U R U' R' U' M'", "y' F' r U r' U' S r' F r S'"]}, {"id": "OLL 18", "set": "Dot Case", "sub": "OLL 18", "slot": 0, "setup": "r' U2' R U R' U r2' U2' R' U' R U' r'", "algs": ["y R U2 R2 F R F' U2 M' U R U' r'", "r U R' U R U2 r2 U' R U' R' U2 r", "y F S' R U' R' S R U2 R' U' F'", "R D r' U' r D' R' U' R2 F R F' R"]}, {"id": "OLL 19", "set": "Dot Case", "sub": "OLL 19", "slot": 0, "setup": "F R' F' R M U R U' R' U' M'", "algs": ["y S' R U R' S U' R' F R F'", "M U R U R' U' M' R' F R F'", "R' U2 F R U R' U' F2 U2 F R", "r' R U R U R' U' r R2 F R F'"]}, {"id": "OLL 20", "set": "Dot Case", "sub": "OLL 20", "slot": 0, "setup": "r U R' U' M2' U R U' R' U' M'", "algs": ["r U R' U' M2 U R U' R' U' M'", "M' U2 M U2 M' U M U2 M' U2 M", "S' R U R' S U' M' U R U' r'", "S R' U' R U R U R U' R' S'"]}, {"id": "OLL 21", "set": "OCLL", "sub": "OLL 21", "slot": 0, "setup": "R U R' U R U' R' U R U2' R' y'", "algs": ["R U R' U R U' R' U R U2 R'", "y R U2 R' U' R U R' U' R U' R'", "y F R U R' U' R U R' U' R U R' U' F'", "R' U' R U' R' U R U' R' U2 R"]}, {"id": "OLL 22", "set": "OCLL", "sub": "OLL 22", "slot": 0, "setup": "R' U2' R2' U R2' U R2' U2' R'", "algs": ["R U2 R2 U' R2 U' R2 U2 R", "f R U R' U' S' R U R' U' F'", "R' U2 R2 U R2 U R2 U2 R'", "f R U R' U' f' F R U R' U' F'"]}, {"id": "OLL 23", "set": "OCLL", "sub": "OLL 23", "slot": 0, "setup": "R U2' R D R' U2' R D' R2'", "algs": ["R2 D R' U2 R D' R' U2 R'", "y2 R2 D' R U2 R' D R U2 R", "R U R' U R U2 R2 U' R U' R' U2 R", "y R U R' U' R U' R' U2 R U' R' U2 R U R'"]}, {"id": "OLL 24", "set": "OCLL", "sub": "OLL 24", "slot": 0, "setup": "F R' F' r U R U' r'", "algs": ["r U R' U' r' F R F'", "y2 R' F' r U R U' r' F", "y R U R D R' U' R D' R2", "y' x' R U R' D R U' R' D' x"]}, {"id": "OLL 25", "set": "OCLL", "sub": "OLL 25", "slot": 0, "setup": "R' F' r U R U' r' F y'", "algs": ["R U2 R D R' U2 R D' R2", "y F' r U R' U' r' F R", "F R' F' r U R U' r'", "x R' U R D' R' U' R D x'"]}, {"id": "OLL 26", "set": "OCLL", "sub": "OLL 26", "slot": 0, "setup": "R U R' U R U2' R' y'", "algs": ["y R U2 R' U' R U' R'", "R' U' R U' R' U2 R", "y2 L' U' L U' L' U2 L", "y2 L' U R U' L U R'"]}, {"id": "OLL 27", "set": "OCLL", "sub": "OLL 27", "slot": 0, "setup": "R U2' R' U' R U' R'", "algs": ["R U R' U R U2 R'", "y' R' U2 R U R' U R", "y L' U2 L U L' U L", "y2 L U L' U L U2 L'"]}, {"id": "OLL 28", "set": "All Corners Oriented", "sub": "OLL 28", "slot": 0, "setup": "R U R' U' M' U R U' r'", "algs": ["r U R' U' M U R U' R'", "r U R' U' r' R U R U' R'", "R' F R S R' F' R S'", "y2 M' U M U2 M' U M"]}, {"id": "OLL 29", "set": "Awkward Shapes", "sub": "OLL 29", "slot": 0, "setup": "M F R' F' R U R U' R' U' M'", "algs": ["r2 D' r U r' D r2 U' r' U' r", "y R U R' U' R U' R' F' U' F R U R'", "y S' R U R' U' R' F R F' U S", "M U R U R' U' R' F R F' M'"]}, {"id": "OLL 30", "set": "Awkward Shapes", "sub": "OLL 30", "slot": 0, "setup": "F U R U2' R' U R U2' R' U' F' y2'", "algs": ["y2 F U R U2 R' U' R U2 R' U' F'", "y' r' D' r U' r' D r2 U' r' U r U r'", "y2 F R' F R2 U' R' U' R U R' F2", "y S' R' U' R f R' U R U' F'"]}, {"id": "OLL 31", "set": "P Shapes", "sub": "OLL 31", "slot": 0, "setup": "R' F R U R' U' F' U R", "algs": ["R' U' F U R U' R' F' R", "y S R U R' U' f' U' F", "y2 S' L' U' L U L F' L' f", "y' F R' F' R U R U R' U' R U' R'"]}, {"id": "OLL 32", "set": "P Shapes", "sub": "OLL 32", "slot": 0, "setup": "f R' F' R U R U' R' S'", "algs": ["S R U R' U' R' F R f'", "y2 L U F' U' L' U L F L'", "R U B' U' R' U R B R'", "y' R' F R F' U' r U' r' U r U r'"]}, {"id": "OLL 33", "set": "T Shapes", "sub": "OLL 33", "slot": 0, "setup": "F R' F' R U R U' R'", "algs": ["R U R' U' R' F R F'", "y2 L' U' L U L F' L' F", "y2 r' F' r U r U' r' F", "R U R' F' U' F R U' R'"]}, {"id": "OLL 34", "set": "C Shapes", "sub": "OLL 34", "slot": 0, "setup": "F U R' U' R' F' R U R2' U' R' y2'", "algs": ["y f R f' U' r' U' R U M'", "y2 R U R2 U' R' F R U R U' F'", "F R U R' U' R' F' r U R U' r'", "y2 R U R' U' B' R' F R F' B"]}, {"id": "OLL 35", "set": "Fish Shapes", "sub": "OLL 35", "slot": 0, "setup": "R U2' R' F R' F' R2' U2' R'", "algs": ["R U2 R2 F R F' R U2 R'", "f R U R' U' f' R U R' U R U2 R'", "R U2 R' d' R' F R U' R' F' R", "y L' U2 L2 F' L' F L' U2 L"]}, {"id": "OLL 36", "set": "W Shapes", "sub": "OLL 36", "slot": 0, "setup": "F' L F L' U' L' U' L U L' U L y2'", "algs": ["y R U R2 F' U' F U R2 U2 R'", "y2 L' U' L U' L' U L U L F' L' F", "y2 R U R' F' R U R' U' R' F R U' R' F R F'", "R U R' U' F' U2 F U R U R'"]}, {"id": "OLL 37", "set": "Fish Shapes", "sub": "OLL 37", "slot": 0, "setup": "F R U' R' U R U R' F'", "algs": ["F R' F' R U R U' R'", "F R U' R' U' R U R' F'", "y F' r U r' U' r' F r", "R F R2 F' R U R2 U' R2"]}, {"id": "OLL 38", "set": "W Shapes", "sub": "OLL 38", "slot": 0, "setup": "F R' F' R U R U R' U' R U' R'", "algs": ["R U R' U R U' R' U' R' F R F'", "y F R U' R' S U' R U R' f'", "r U R' U' r' F R U R U' R' F'", "y2 L U L' U L U' L' U' L' B L B'"]}, {"id": "OLL 39", "set": "Lightning Shapes", "sub": "OLL 39", "slot": 0, "setup": "L U F' U' L' U L F L' y'", "algs": ["y' f' r U r' U' r' F r S", "y' R U R' F' U' F U R U2 R'", "y L F' L' U' L U F U' L'", "y' f' L F L' U' L' U L S"]}, {"id": "OLL 40", "set": "Lightning Shapes", "sub": "OLL 40", "slot": 0, "setup": "R' U' F U R U' R' F' R y'", "algs": ["y R' F R U R' U' F' U R", "y' f R' F' R U R U' R' S'", "R r D r' U r D' r' U' R'", "y' L' U' L F U F' U' L' U2 L"]}, {"id": "OLL 41", "set": "Awkward Shapes", "sub": "OLL 41", "slot": 0, "setup": "F U R U' R' F' R U2' R' U' R U' R' y2'", "algs": ["y2 R U R' U R U2 R' F R U R' U' F'", "y2 F U R2 D R' U' R D' R2 F'", "y' S U' R' F' U' F U R S'", "M U' F' L' U' L U F M'"]}, {"id": "OLL 42", "set": "Awkward Shapes", "sub": "OLL 42", "slot": 0, "setup": "F U R U' R' F' R' U2' R U R' U R", "algs": ["R' U' R U' R' U2 R F R U R' U' F'", "y F S' R U R' U' F' U S", "y R' F R F' R' F R F' R U R' U' R U R'", "y R' U' F2 u' R U R' D R2 B"]}, {"id": "OLL 43", "set": "P Shapes", "sub": "OLL 43", "slot": 0, "setup": "f' U' L' U L f", "algs": ["y R' U' F' U F R", "y2 F' U' L' U L F", "f' L' U' L U f", "B' U' R' U R B"]}, {"id": "OLL 44", "set": "P Shapes", "sub": "OLL 44", "slot": 0, "setup": "f U R U' R' f'", "algs": ["f R U R' U' f'", "y2 F U R U' R' F'", "y R U B U' B' R'", "y' L U F U' F' L'"]}, {"id": "OLL 45", "set": "T Shapes", "sub": "OLL 45", "slot": 0, "setup": "F U R U' R' F'", "algs": ["F R U R' U' F'", "y R' F' U' F U R", "y2 f U R U' R' f'", "y2 F' L' U' L U F"]}, {"id": "OLL 46", "set": "C Shapes", "sub": "OLL 46", "slot": 0, "setup": "R' U' F R' F' R U R", "algs": ["R' U' R' F R F' U R", "R' F' U' F R U' R' U2 R", "y F R U R' U' F' U' R U R' U R U2 R'", "l' U2 L2 F' L' F U L' U l"]}, {"id": "OLL 47", "set": "L Shapes", "sub": "OLL 47", "slot": 0, "setup": "F' U' L' U L U' L' U L F", "algs": ["y' F R' F' R U2 R U' R' U R U2 R'", "F' L' U' L U L' U' L U F", "R' U' R' F R F' R' F R F' U R", "y' R' F' U' F U F' U' F U R"]}, {"id": "OLL 48", "set": "L Shapes", "sub": "OLL 48", "slot": 0, "setup": "F U R U' R' U R U' R' F'", "algs": ["F R U R' U' R U R' U' F'", "y2 f U R U' R' U R U' R' f'", "F l F l' U' l F l' U' F'", "R U2 R' U' R U R' U2 R' F R F'"]}, {"id": "OLL 49", "set": "L Shapes", "sub": "OLL 49", "slot": 0, "setup": "r' U r2' U' r2' U' r2' U r' y2'", "algs": ["y2 r U' r2 U r2 U r2 U' r", "l U' l2 U l2 U l2 U' l", "R B' R2 F R2 B R2 F' R", "y2 R' F R' F' R2 U2 B' R B R'"]}, {"id": "OLL 50", "set": "L Shapes", "sub": "OLL 50", "slot": 0, "setup": "r U' r2' U r2' U r2' U' r", "algs": ["r' U r2 U' r2 U' r2 U r'", "y2 R' F R2 B' R2 F' R2 B R'", "y' R U2 R' U' R U' R' F R U R' U' F'", "y2 l' U l2 U' l2 U' l2 U l'"]}, {"id": "OLL 51", "set": "Line Shapes", "sub": "OLL 51", "slot": 0, "setup": "f U R U' R' U R U' R' f'", "algs": ["y2 F U R U' R' U R U' R' F'", "f R U R' U' R U R' U' f'", "y' R' U' R' F R F' R U' R' U2 R", "y r' F' U' F U F' U' F U r"]}, {"id": "OLL 52", "set": "Line Shapes", "sub": "OLL 52", "slot": 0, "setup": "F R U R' d R' U' R U' R'", "algs": ["y2 R' F' U' F U' R U R' U R", "R U R' U R U' B U' B' R'", "R U R' U R d' R U' R' F'", "R U R' U R U' y R U' R' F'"]}, {"id": "OLL 53", "set": "L Shapes", "sub": "OLL 53", "slot": 0, "setup": "r' U2' R U R' U' R U R' U r", "algs": ["r' U' R U' R' U R U' R' U2 r", "y r' U2 R U R' U' R U R' U r", "y2 l' U' L U' L' U L U' L' U2 l", "y' l' U2 L U L' U' L U L' U l"]}, {"id": "OLL 54", "set": "L Shapes", "sub": "OLL 54", "slot": 0, "setup": "r U2' R' U' R U R' U' R U' r'", "algs": ["r U R' U R U' R' U R U2 r'", "y' r U2 R' U' R U R' U' R U' r'", "y' r U r' R U R' U' R U R' U' r U' r'", "y2 l U L' U L U' L' U L U2 l'"]}, {"id": "OLL 55", "set": "Line Shapes", "sub": "OLL 55", "slot": 0, "setup": "F R' F' U2' R U R' U R2' U2' R'", "algs": ["y R' F U R U' R2 F' R2 U R' U' R", "y R' F R U R U' R2 F' R2 U' R' U R U R'", "R U2 R2 U' R U' R' U2 F R F'", "r U2 R2 F R F' U2 r' F R F'"]}, {"id": "OLL 56", "set": "Line Shapes", "sub": "OLL 56", "slot": 0, "setup": "r U r' R U R' U' R U R' U' r U' r'", "algs": ["r U r' U R U' R' U R U' R' r U' r'", "r U r' U R U' R' M' U R U2 r'", "F R U R' U' R F' r U R' U' r'", "r' U' r U' R' U R U' R' U R r' U r"]}, {"id": "OLL 57", "set": "All Corners Oriented", "sub": "OLL 57", "slot": 0, "setup": "r U R' U' M U R U' R'", "algs": ["R U R' U' M' U R U' r'", "y R U' R' S' R U R' S", "y R U R' S' R U' R' S", "R U R' U' R' r U R U' r'"]}];
+const SETN={},SLOTN=[''];
+const GROUPS={"Dot Case": ["Dot Case", "No edges are oriented: the top face shows only a dot, or nothing at all."], "Square Shapes": ["Square Shapes", "Two adjacent corners oriented, forming a square block of yellow in one corner."], "Lightning Shapes": ["Lightning Shapes", "Two edges oriented in a bolt pattern, with corners twisted to fit."], "Fish Shapes": ["Fish Shapes", "Two edges oriented and one corner pair forming a fish outline."], "Knight Move Shapes": ["Knight Move Shapes", "Two oriented edges a knight’s move apart on the top face."], "OCLL": ["OCLL (Cross Made)", "All four edges are already oriented. Only the corners need fixing: Sune, Anti-Sune, H, Pi, U, T and L."], "All Corners Oriented": ["All Corners Oriented", "Every corner is already oriented, only the edges need fixing."], "Awkward Shapes": ["Awkward Shapes", "Two oriented edges and two oriented corners in an irregular, awkward arrangement."], "P Shapes": ["P Shapes", "The oriented pieces form a P outline on the top face."], "T Shapes": ["T Shapes", "The oriented pieces form a T outline on the top face."], "C Shapes": ["C Shapes", "The oriented pieces form a C outline on the top face."], "W Shapes": ["W Shapes", "The oriented pieces form a W outline on the top face."], "L Shapes": ["L Shapes", "Two adjacent oriented edges form an L, with corners twisted around them."], "Line Shapes": ["Line Shapes", "Two opposite oriented edges form a line through the centre."]};
+const SUBS={};DATA.forEach(c=>{const l=SUBS[c.set]=SUBS[c.set]||[];if(!l.some(x=>x[0]===c.sub))l.push([c.sub,c.sub])});
+const SUBINFO={};DATA.forEach(c=>{SUBINFO[c.sub]={label:GROUPS[c.set][0],note:''}});
+const BYSUB={};DATA.forEach(c=>(BYSUB[c.sub]=BYSUB[c.sub]||[]).push(c));
+const TABS=['All',...Object.keys(GROUPS)],CN={W:'White',Y:'Yellow',G:'Green',B:'Blue',R:'Red',O:'Orange'},SN=['Default','Learning','Learnt'];
+const LS=(()=>{try{localStorage.setItem('_t','1');return localStorage}catch(e){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v}}}})();
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const DEF={top:'Y',front:'G',speed:1,lb:false,lt:false,ghost:true,allc:false,allOri:false,theme:'dark'};
+function loadS(){let r={};try{const p=JSON.parse(LS.getItem('oll_v1')||'{}');if(p&&typeof p==='object'&&!Array.isArray(p))r=p}catch(e){}
+ const byId=new Map(DATA.map(c=>[c.id,c])),s={...DEF,st:{},main:{}},isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+ if(isObj(r.st))for(const k of Object.keys(r.st)){const[id,n]=k.split('#'),c=byId.get(id),i=+n,v=r.st[k];if(c&&Number.isInteger(i)&&i>=0&&i<c.algs.length&&(v===1||v===2))s.st[k]=v}
+ if(isObj(r.main))for(const k of Object.keys(r.main)){const c=byId.get(k),i=r.main[k];if(c&&Number.isInteger(i)&&i>0&&i<c.algs.length)s.main[k]=i}
+ if(has(CV,r.top))s.top=r.top;if(has(CV,r.front))s.front=r.front;
+ if(typeof r.speed==='number'&&r.speed>=.25&&r.speed<=4)s.speed=r.speed;
+ for(const k of['lb','lt','ghost','allc'])if(typeof r[k]==='boolean')s[k]=r[k];
+ if(r.theme==='dark'||r.theme==='light')s.theme=r.theme;return s}
+let S=loadS();
+const save=()=>LS.setItem('oll_v1',JSON.stringify(S));
+const VIS=c=>S.allOri||c.slot===0,VDATA=()=>DATA.filter(VIS);
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const PC={},pa=a=>PC[a]||(PC[a]=parseAlg(a)),SC={};
+DATA.forEach((c,o)=>c.ord=o);
+const mainI=c=>S.main[c.id]??0,stOf=(id,i)=>S.st[id+'#'+i]||0,nm=c=>c.sub;
+let tab='All',sub='',open=new Set(),scr=new Set();
+/* scramble = inverse of the alg: reverse the move order and invert each move */
+const invAlg=a=>a.replace(/[()\[\]]/g,' ').split(/\s+/).filter(Boolean).reverse().map(t=>t.includes("'")?t.replace("'",''):/2$/.test(t)?t:t+"'").join(' ');
+const scrBox=(c,i)=>scr.has(c.id+'#'+i)?`<div class="scr"><small>Setup from solved (${CN[S.top]} top, ${CN[S.front]} front)</small><div class="alg">${esc(c.setup)}</div><button class="btn" data-act="copy" data-id="${c.id}" data-i="${i}">Copy</button></div>`:'';
+const scrBtn=(c,i)=>`<button class="btn" data-act="scr" data-id="${c.id}" data-i="${i}">${scr.has(c.id+'#'+i)?'Hide Setup':'Setup'}</button>`;
+const GRAY='#7d8897';
+const MODE='oll';
+function setupState(c){const cs=solved();for(const m of pa(c.setup))applyMove(cs,m);return cs}
+const isCtr=cb=>cb.id.split(',').filter(x=>x==='0').length===2;
+/* OLL: only top-colour stickers on the last layer are lit, everything else grey. PLL: last layer fully coloured, F2L greyed. Turn on "all cube colors" to see everything. */
+function fillOf(cb,s,col){const c=col[s.f];if(S.allc||isCtr(cb))return HEX[c];const ll=cb.id.split(',')[1]==='1';
+ if(MODE==='oll')return ll&&c===S.top?HEX[c]:GRAY;return ll?HEX[c]:GRAY}
+
+const DA=.52,DB=-.62,dca=Math.cos(DA),dsa=Math.sin(DA),dcb=Math.cos(DB),dsb=Math.sin(DB);
+const dvw=v=>{const x=v[0]*dcb+v[2]*dsb,z=-v[0]*dsb+v[2]*dcb;return[x,v[1]*dca-z*dsa,v[1]*dsa+z*dca]};
+const dpt=v=>{const q=dvw(v),k=10/(10-q[2]);return[q[0]*k,-q[1]*k]};
+const duw=n=>[n[1]?[1,0,0]:n[0]?[0,1,0]:[1,0,0],n[2]?[0,1,0]:[0,0,1]];
+const dq=(ctr,u,w,h)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>dpt([0,1,2].map(t=>ctr[t]+u[t]*a*h+w[t]*b*h)));
+const DF=(()=>{const A=[];for(const cb of solved())for(const s of cb.s){if(s.f<0)continue;const n=s.n,[u,w]=duw(n),vis=dvw(n)[2]>.01;
+  dq([0,1,2].map(t=>cb.p[t]+n[t]*(vis?.5:1.5)),u,w,vis?.5:.47).forEach(p=>A.push(p))}
+ const xs=A.map(p=>p[0]),ys=A.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),s=96/Math.max(x1-x0,y1-y0);
+ return{s,ox:50-s*(x0+x1)/2,oy:50-s*(y0+y1)/2}})();
+/* F2L diagram: same view as the 3D player (front colour in front, hidden faces floating behind). Last-layer pieces are grey unless "all cube colors" is on. */
+function diagram(c,i){const k=c.id+'#'+i;const cs=SC[c.id]||(SC[c.id]=setupState(c));
+ const col=scheme(S.top,S.front,centerPos(cs)),F=[];
+ for(const cb of cs){  for(const s of cb.s){if(s.f<0)continue;const n=s.n,[u,w]=duw(n),nz=dvw(n)[2],fill=fillOf(cb,s,col);
+   if(nz<=.01){const al=Math.min(1,(-nz-.02)/.3);if(al<=0)continue;const c2=[0,1,2].map(t=>cb.p[t]+n[t]*1.5);
+    F.push({z:dvw(c2)[2],b:dq(c2,u,w,.47),s:dq(c2,u,w,.4),fill,a:al*.92});continue}
+   const ctr=[0,1,2].map(t=>cb.p[t]+n[t]*.5);F.push({z:dvw(ctr)[2],b:dq(ctr,u,w,.5),s:dq(ctr,u,w,.43),fill,a:1})}}
+ F.sort((p,q)=>p.z-q.z);
+ const pt=p=>p.map(v=>(DF.ox+DF.s*v[0]).toFixed(1)+','+(DF.oy+DF.s*v[1]).toFixed(1)).join(' ');
+ let r='';for(const f of F)r+=`<g opacity="${f.a.toFixed(2)}"><polygon points="${pt(f.b)}" fill="#0c0f14"/><polygon points="${pt(f.s)}" fill="${f.fill}"/></g>`;
+ return `<svg viewBox="0 0 100 100" width="128" height="128" role="img" aria-label="${nm(c)} case">${r}</svg>`}
+const seg=(id,i,v)=>`<span class="seg">${[0,1,2].map(k=>`<button class="dot d${k}${v===k?' on':''}" data-act="st" data-id="${id}" data-i="${i}" data-v="${k}" title="${SN[k]}" aria-label="${SN[k]}"></button>`).join('')}</span>`;
+function card(c){const m=mainI(c),v=stOf(c.id,m),alts=c.algs.map((_,i)=>i).filter(i=>i!==m),o=open.has(c.id);
+ return `<article class="card s${v}"><div class="dg">${diagram(c,m)}</div><div class="body"><div class="hd"><b>${S.allOri?SLOTN[c.slot]:c.sub}</b>${S.allOri?`<span>${c.sub}</span>`:''}<span>${c.algs.length} alg${c.algs.length>1?'s':''}</span></div>
+ <div class="alg">${esc(c.algs[m])}</div><div class="row"><button class="btn play" data-act="play" data-id="${c.id}" data-i="${m}">▶ Play</button>${seg(c.id,m,v)}<span class="pair">${scrBtn(c,m)}${alts.length?`<button class="btn" data-act="alts" data-id="${c.id}">${o?'Hide Alternatives':`Alternatives (${alts.length})`}</button>`:''}</span></div>${scrBox(c,m)}
+ ${o?`<div class="alts">${alts.map(i=>`<div class="alt"><div class="alg">${esc(c.algs[i])}</div><div class="row"><button class="btn play" data-act="play" data-id="${c.id}" data-i="${i}">▶</button>${seg(c.id,i,stOf(c.id,i))}<button class="btn" data-act="main" data-id="${c.id}" data-i="${i}">Make main</button>${scrBtn(c,i)}</div>${scrBox(c,i)}</div>`).join('')}</div>`:''}</div></article>`}
+function grpHead(k,shown){if(!S.allOri){const g=DATA.filter(c=>c.set===k&&VIS(c)),ln=g.filter(c=>stOf(c.id,mainI(c))===2).length,lg=g.filter(c=>stOf(c.id,mainI(c))===1).length;
+ return `<div class="grp"><div class="gt"><b>${GROUPS[k][0]}</b><em>${shown<g.length?shown+' of ':''}${g.length} cases · ${ln} learnt · ${lg} learning</em></div><p>${GROUPS[k][1]}</p></div>`}const g=(BYSUB[k]||[]).filter(VIS),inf=SUBINFO[k]||{label:'',note:''},ln=g.filter(c=>stOf(c.id,mainI(c))===2).length,lg=g.filter(c=>stOf(c.id,mainI(c))===1).length,sn=SETN[g[0]&&g[0].set];
+ return `<div class="grp"><div class="gt"><b>${k}</b>${sn?`<span>${sn}</span>`:''}<span>${inf.label}</span><em>${shown<g.length?shown+' of ':''}${g.length} slots · ${ln} learnt · ${lg} learning</em></div>${inf.note?`<p>${inf.note}</p>`:''}</div>`}
+function render(){const q=$('#q').value.trim().toLowerCase(),sf=+$('#sf').value,slf=-1;
+ let L=DATA.filter(c=>(tab==='All'||c.set===tab)&&(!sub||c.sub===sub)&&(sf<0||stOf(c.id,mainI(c))===sf)&&VIS(c)&&(slf<0||c.slot===slf)&&(!q||(nm(c)+' '+c.sub+' '+((SUBINFO[c.sub]||{}).label||'')+' '+c.algs.join(' ')).toLowerCase().includes(q)));
+ const rk=c=>{const s=stOf(c.id,mainI(c));return S.lt&&s===1?0:S.lb&&s===2?2:1};
+ const G=[],gi={};L.forEach(c=>{const k=S.allOri?c.sub:c.set;(gi[k]=gi[k]||(G.push({k,a:[]}),gi[k]=G[G.length-1])).a.push(c)});
+ G.forEach(g=>g.a.sort((a,b)=>rk(a)-rk(b)||a.ord-b.ord));
+ $('#list').innerHTML=G.map(g=>grpHead(g.k,g.a.length)+g.a.map(card).join('')).join('')||'<div class="empty">No cases match.</div>';
+ $('#count').textContent=`${L.length} of ${VDATA().length} cases`;
+ const VD=VDATA();let ln=0,lg=0;VD.forEach(c=>{const s=stOf(c.id,mainI(c));if(s===2)ln++;if(s===1)lg++});
+ $('#pl').style.width=ln/VD.length*100+'%';$('#pg').style.width=lg/VD.length*100+'%';
+ $('#pt').textContent=`${ln} learnt · ${lg} learning · ${VD.length-ln-lg} to go`;
+ $('#tabs').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-act="tab" data-v="${t}">${t}</button>`).join('');
+ const sr=$('#subrow');sr.hidden=tab==='All';
+ $('#subtabs').innerHTML=tab==='All'?'':[['',`All ${tab}`],...SUBS[tab]].map(([k,l])=>`<button class="${k===sub?'on':''}" data-act="sub" data-v="${k}" title="${k?l:'All '+tab+' subgroups'}">${k||l}</button>`).join('')}
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M20.6 14.4A8.6 8.6 0 0 1 9.6 3.4a.6.6 0 0 0-.8-.7A9.6 9.6 0 1 0 21.3 15.2a.6.6 0 0 0-.7-.8z"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="#000"/><g stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8"/></g></svg>';
+function applyTheme(){document.documentElement.dataset.theme=S.theme;const b=$('#theme'),d=S.theme==='dark';
+ b.innerHTML=d?MOON:SUN;b.title=b.ariaLabel=d?'Dark mode (switch to light)':'Light mode (switch to dark)'}
+function syncSets(){const ok=Object.keys(CV).filter(k=>k!==S.top&&k!==({W:'Y',Y:'W',G:'B',B:'G',R:'O',O:'R'})[S.top]);
+ if(!ok.includes(S.front))S.front=ok[0];
+ document.querySelectorAll('[data-set=top]').forEach(e=>{e.innerHTML=Object.keys(CN).map(k=>`<option value="${k}">${CN[k]}</option>`).join('');e.value=S.top});
+ document.querySelectorAll('[data-set=front]').forEach(e=>{e.innerHTML=ok.map(k=>`<option value="${k}">${CN[k]}</option>`).join('');e.value=S.front});
+ document.querySelectorAll('[data-set=speed]').forEach(e=>e.value=S.speed);$('#spv').textContent=(+S.speed).toFixed(2)+'×';
+ $('#gh').checked=S.ghost;$('#lt').checked=S.lt;$('#lb').checked=S.lb;$('#sub').textContent=`${DATA.length} cases · ${DATA.reduce((a,c)=>a+c.algs.length,0)} algorithms`;
+ document.querySelectorAll('[data-opt=allc]').forEach(e=>e.checked=S.allc);sfRender()}
+/* ---------- 3D player ---------- */
+const P={moves:[],cs:null,cp:null,idx:0,anim:null,playing:false,raf:0,col:null,c:null,i:0},cv=$('#cv');
+const rf=(v,ax,t)=>{const c=Math.cos(t),s=Math.sin(t),[x,y,z]=v;return ax==='x'?[x,y*c-z*s,y*s+z*c]:ax==='y'?[z*s+x*c,y,z*c-x*s]:[x*c-y*s,x*s+y*c,z]};
+const stk=(c,s)=>fillOf(c,s,P.col);
+function draw(){const d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+ const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+ const a=.52,b=-.62,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),sc=Math.min(W,H)/6.4;
+ const vw=v=>{const x=v[0]*cb+v[2]*sb,z=-v[0]*sb+v[2]*cb,y=v[1];return[x,y*ca-z*sa,y*sa+z*ca]};
+ const an=P.anim,th=an?an.m.k*Math.PI/2*an.e:0,F=[];
+ for(const c of P.cs){const sp=an&&an.m.sel(c.p);for(const s of c.s){if(s.f<0&&!an)continue;const n=s.n;
+  const u=n[1]?[1,0,0]:n[0]?[0,1,0]:[1,0,0],w=n[2]?[0,1,0]:[0,0,1];const ctr=[0,1,2].map(i=>c.p[i]+n[i]*.5);
+  const T=v=>{const r=sp?rf(v,an.m.ax,th):v;return vw(r)};const nz=vw(sp?rf(n,an.m.ax,th):n)[2];
+  const mk=(h,C=ctr)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const q=T([0,1,2].map(t=>C[t]+u[t]*i*h+w[t]*j*h));const k=10/(10-q[2]);return[W/2+sc*q[0]*k,H/2-sc*.45-sc*q[1]*k]});
+  if(nz<=.01){/* hidden face: floating copy, fades in/out with the turn */
+   if(s.f>=0&&S.ghost){const al=Math.min(1,(-nz-.02)/.3);if(al>0){const c2=[0,1,2].map(i=>c.p[i]+n[i]*1.5);
+    F.push({z:T(c2)[2],b:mk(.47,c2),s:mk(.4,c2),col:stk(c,s),a:al*.92})}}continue}
+  F.push({z:T(ctr)[2],b:mk(.5),s:s.f>=0?mk(.43):null,col:s.f>=0?stk(c,s):null})}}
+ F.sort((p,q)=>p.z-q.z);g.lineJoin='round';
+ for(const f of F){const pth=p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()};
+  g.globalAlpha=f.a??1;pth(f.b);g.fillStyle='#0c0f14';g.fill();if(f.s){pth(f.s);g.fillStyle=f.col;g.fill()}}g.globalAlpha=1}
+const dur=m=>(Math.abs(m.k%4)===2?1.5:1)*460/S.speed;
+function step(dir){if(P.anim)return;if(dir>0&&P.idx>=P.moves.length||dir<0&&P.idx<=0)return;
+ const m=dir>0?P.moves[P.idx]:inv(P.moves[P.idx-1]);P.anim={m,e:0,dir,t0:performance.now(),d:dur(m)};loop()}
+function tick(now){P.raf=0;const a=P.anim;if(a){const t=Math.min(1,(now-a.t0)/a.d);a.e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  if(t>=1){applyMove(P.cs,a.m);P.idx+=a.dir;P.anim=null;if(P.playing){if(P.idx<P.moves.length)step(1);else P.playing=false}pui()}}
+ draw();if(P.anim||P.playing)loop()}
+const loop=()=>{if(!P.raf)P.raf=requestAnimationFrame(tick)};
+function reset(j=0){P.anim=null;P.playing=false;P.cs=setupState(P.c);P.cp=centerPos(P.cs);P.col=scheme(S.top,S.front,P.cp);
+ for(let k=0;k<j;k++)applyMove(P.cs,P.moves[k]);P.idx=j;pui();draw()}
+function pui(){$('#pp').textContent=P.playing?'⏸ Pause':'▶ Play';
+ $('#chips').innerHTML=P.moves.map((m,j)=>`<button class="chip${j<P.idx?' done':j===P.idx?' cur':''}" data-act="chip" data-v="${j}">${m.t}</button>`).join('');
+ document.querySelector('[data-act=pv]').disabled=P.idx<=0&&!P.anim;document.querySelector('[data-act=nx]').disabled=P.idx>=P.moves.length&&!P.anim}
+function openP(id,i){const c=DATA.find(x=>x.id===id);P.c=c;P.i=i;P.moves=pa(c.algs[i]);$('#pTitle').textContent=`${nm(c)} · ${i===mainI(c)?'main alg':'alternative'}`;
+ $('#modal').classList.add('open');reset();requestAnimationFrame(()=>{draw();});pui()}
+const closeP=()=>{$('#modal').classList.remove('open');P.playing=false;P.anim=null};
+function pp(){if(P.playing){P.playing=false;pui();return}if(P.idx>=P.moves.length)reset();P.playing=true;pui();step(1)}
+function manual(d){P.playing=false;if(P.anim)return;step(d);pui()}
+/* ---------- settings, export / import ---------- */
+const ask=(msg,ok)=>new Promise(r=>{$('#cmMsg').textContent=msg;$('#cmOk').textContent=ok;$('#cm').classList.add('open');
+ const done=v=>{$('#cm').classList.remove('open');window._cm=null;r(v)};window._cm=done;$('#cmOk').onclick=()=>done(true);$('#cmNo').onclick=()=>done(false);$('#cmNo').focus()});
+const changedMain=()=>DATA.filter(c=>mainI(c)!==0);
+const smsg=m=>{$('#smMsg').textContent=m};
+function openS(){smsg('');$('#mc').textContent=`${changedMain().length} case(s) currently use an alternative as the main alg.`;$('#sm').classList.add('open')}
+const closeS=()=>$('#sm').classList.remove('open');
+async function resetMain(){const n=changedMain().length;if(!n){smsg('No main alg changes to reset.');return}
+ if(!await ask(`Reset ${n} main alg change(s)? Every case goes back to its original main algorithm. Your learning statuses are kept.`,'Reset'))return;
+ S.main={};save();render();openS();smsg('Main algs reset.')}
+async function exportS(){smsg('');const algs=[];DATA.forEach(c=>c.algs.forEach((a,i)=>algs.push({case:c.id,alg:a,status:SN[stOf(c.id,i)].toLowerCase(),main:mainI(c)===i})));
+ const d={app:'oll-trainer',version:1,exportedAt:new Date().toISOString(),theme:S.theme,
+  settings:{topColor:S.top,frontColor:S.front,speed:S.speed,learningAtTop:S.lt,learntAtBottom:S.lb,hiddenFaces:S.ghost,allCubeColors:S.allc},
+  changedMainAlgs:changedMain().map(c=>({case:c.id,alg:c.algs[mainI(c)]})),algs};
+ const blob=new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),name=`oll-settings-${d.exportedAt.slice(0,10)}.json`;
+ const info=`Exported ${algs.length} algorithms (${algs.filter(x=>x.status==='learnt').length} learnt, ${algs.filter(x=>x.status==='learning').length} learning).`;
+ if(window.showSaveFilePicker){/* tells us when the user cancels, so we only report a real save */
+  try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'JSON file',accept:{'application/json':['.json']}}]});
+   const w=await h.createWritable();await w.write(blob);await w.close();smsg(info);return}
+  catch(e){if(e&&e.name==='AbortError')return}}
+ /* fallback: browsers cannot report cancel on a plain download, so no message is shown */
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+async function importS(file){if(!file)return;let d;
+ if(file.size>2e6)return smsg('That file is too large to be a settings file.');
+ try{d=JSON.parse(await file.text())}catch(e){return smsg('That file is not valid JSON.')}
+ if(!d||typeof d!=='object'||d.app!=='oll-trainer'||!Array.isArray(d.algs)||d.algs.length>20000)return smsg('That is not an OLL Trainer settings file.');
+ if(!await ask('Import will replace your current statuses, main algs and settings with the ones in this file. Continue?','Import'))return smsg('Import cancelled.');
+ const idx=new Map(DATA.map(c=>[c.id,c]));const st={},main={};let n=0,miss=0;
+ for(const e of d.algs){const c=idx.get(e&&e.case),i=c?c.algs.indexOf(e.alg):-1;if(i<0){miss++;continue}n++;
+  const v=['default','learning','learnt'].indexOf(e.status);if(v>0)st[c.id+'#'+i]=v;if(e.main===true&&i>0)main[c.id]=i}
+ for(const e of Array.isArray(d.changedMainAlgs)?d.changedMainAlgs:[]){const c=idx.get(e&&e.case),i=c?c.algs.indexOf(e.alg):-1;if(i>0)main[c.id]=i;else if(i<0)miss++}
+ S.st=st;S.main=main;const g=d.settings&&typeof d.settings==='object'?d.settings:{};
+ if(d.theme==='dark'||d.theme==='light')S.theme=d.theme;if(has(CV,g.topColor))S.top=g.topColor;if(has(CV,g.frontColor))S.front=g.frontColor;
+ if(typeof g.speed==='number'&&g.speed>=.25&&g.speed<=4)S.speed=g.speed;
+ if(typeof g.learningAtTop==='boolean')S.lt=g.learningAtTop;if(typeof g.learntAtBottom==='boolean')S.lb=g.learntAtBottom;if(typeof g.hiddenFaces==='boolean')S.ghost=g.hiddenFaces;if(typeof g.allCubeColors==='boolean')S.allc=g.allCubeColors;
+ save();
+applyTheme();syncSets();render();$('#mc').textContent=`${changedMain().length} case(s) currently use an alternative as the main alg.`;
+ smsg(`Imported ${n} algorithms, ${Object.keys(main).length} main alg change(s)${miss?`; ${miss} entr${miss>1?'ies':'y'} not found in this version`:''}.`)}
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(e.target.classList.contains('modal')){const m=e.target.id;if(m==='modal')closeP();else if(m==='sm')closeS();else if(m==='cm'&&window._cm)window._cm(false);return}if(!b)return;const{act,id,i,v}=b.dataset;
+ if(act==='settings')openS();else if(act==='sclose')closeS();else if(act==='exp')exportS();else if(act==='imp')$('#imp').click();else if(act==='rmain')resetMain();else if(act==='theme'){S.theme=S.theme==='dark'?'light':'dark';save();applyTheme()}else if(act==='play')openP(id,+i);else if(act==='st'){S.st[id+'#'+i]=+v;save();render()}
+ else if(act==='scr'){const k=id+'#'+i;scr.has(k)?scr.delete(k):scr.add(k);render()}
+ else if(act==='copy'){const c=DATA.find(x=>x.id===id),t=c.setup,done=()=>{b.textContent='Copied'};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{});
+  else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+ else if(act==='sfopen'){sfToggle()}else if(act==='sfpick'){$('#sf').value=v;sfClose();sfRender();render()}else if(act==='ori'){S.allOri=!S.allOri;save();syncSets();render()}else if(act==='main'){S.main[id]=+i;save();render()}else if(act==='alts'){open.has(id)?open.delete(id):open.add(id);render()}
+ else if(act==='tab'){tab=v;sub='';render()}else if(act==='sub'){sub=v;render()}else if(act==='close')closeP();else if(act==='rs')reset();else if(act==='pp')pp();
+ else if(act==='pv')manual(-1);else if(act==='nx')manual(1);else if(act==='chip')reset(+v)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='imp'){importS(t.files[0]);t.value='';return}if(t.dataset.set){const sv=t.dataset.set;if(sv==='speed'){const n=+t.value;if(n>=.25&&n<=4)S.speed=n}else if((sv==='top'||sv==='front')&&has(CV,t.value))S[sv]=t.value;save();syncSets();
+  if(t.dataset.set!=='speed'){render();if(P.cs){P.col=scheme(S.top,S.front,P.cp);draw()}}}
+ else if(t.dataset.opt==='allc'){S.allc=t.checked;save();syncSets();render();if(P.cs)draw()}else if(t.id==='gh'){S.ghost=t.checked;save();draw()}else if(t.id==='lt'||t.id==='lb'){S[t.id]=t.checked;save();render()}else if(t.id==='q'||t.id==='sf'||t.id==='slf')render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(window._cm){window._cm(false);return}if($('#sm').classList.contains('open')){closeS();return}}if(!$('#modal').classList.contains('open')||/INPUT|SELECT/.test(e.target.tagName)&&e.key!=='Escape')return;
+ if(e.key==='Escape')closeP();else if(e.key===' '){e.preventDefault();pp()}else if(e.key==='ArrowRight')manual(1);else if(e.key==='ArrowLeft')manual(-1)});
+addEventListener('resize',()=>P.cs&&draw());
+const STOPT=[['-1','All',[0,1,2]],['0','Default',[0]],['1','Learning',[1]],['2','Learnt',[2]]];
+const pds=a=>a.map(k=>`<i class="pd d${k}"></i>`).join('');
+function sfRender(){const cur=STOPT.find(o=>o[0]===$('#sf').value)||STOPT[0];
+ $('#sfl').innerHTML=cur[1]+pds(cur[2]);
+ $('#sfm').innerHTML=STOPT.map(o=>`<button type="button" class="dd-opt" role="option" data-act="sfpick" data-v="${o[0]}" aria-selected="${o[0]===cur[0]}">${o[1]}${pds(o[2])}</button>`).join('')}
+const sfClose=()=>{$('#sfm').hidden=true;$('#sfb').setAttribute('aria-expanded','false')};
+function sfToggle(){const m=$('#sfm'),o=m.hidden;m.hidden=!o;$('#sfb').setAttribute('aria-expanded',String(o))}
+document.addEventListener('click',e=>{if(!e.target.closest('#sfdd'))sfClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sfClose()});
+applyTheme();syncSets();render();
+</script></body></html>
