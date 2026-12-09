@@ -1721,11 +1721,41 @@ body.nsl {
 }
 
 /* ---------- desktop: new mobile-only elements stay out of the way ---------- */
-.mi-ic,
 #lgb,
 #pvb,
 .lgh {
   display: none;
+}
+
+.mi-ic {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+header .b,
+#pt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tti {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tti .mi-ic {
+  width: 18px;
+  height: 18px;
+  color: var(--ac);
 }
 
 .lgd {
@@ -2088,6 +2118,15 @@ body.nsl {
 
   .ov {
     padding-top: env(safe-area-inset-top,0px);
+  }
+
+  .ov,
+  .ap {
+    z-index: 30;
+  }
+
+  .an {
+    z-index: 31;
   }
 
   .fp {
@@ -2850,6 +2889,166 @@ body.trrun header button {
   body.trm .trl {
     font-size: clamp(72px,30vw,120px);
   }
+
+  /* ---- trainer redesign: compact cards, big thumb-zone Start/Stop dock, no overlapping buttons ---- */
+  body.trm #main.w {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom,0px));
+  }
+
+  body.trm section>.card {
+    padding: 12px;
+    margin: 0 0 10px;
+    border-radius: 12px;
+  }
+
+  body.trm .trt {
+    margin-bottom: 6px;
+  }
+
+  body.trm .trt>.mu {
+    display: none;
+  }
+
+  body.trm .trchips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 6px -12px 12px;
+    padding: 2px 12px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.trm .trchips::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.trm .trchip {
+    flex: none;
+    min-height: 40px;
+  }
+
+  body.trm .trmd {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(104px,1fr));
+    gap: 8px;
+  }
+
+  body.trm .trop {
+    min-height: 46px;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  body.trm .tm {
+    font-size: clamp(64px,24vw,108px);
+    margin: 2px 0;
+  }
+
+  body.trm #t3ht,
+  body.trm #tbht {
+    font-size: 12px;
+    margin-top: 6px!important;
+  }
+
+  /* Start / Stop + Skip live in a fixed dock at the bottom: always reachable, never covered */
+  body.trm #t3go,
+  body.trm #tbgo,
+  body.trm #t3sk,
+  body.trm #tbsk {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom,0px));
+    height: 58px;
+    min-height: 58px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 17px;
+    font-weight: 700;
+    border-radius: 14px;
+    z-index: 6;
+    box-shadow: 0 4px 16px rgba(0,0,0,.28);
+  }
+
+  body.trm #t3go,
+  body.trm #tbgo {
+    left: 10px;
+    right: calc(36% + 4px);
+  }
+
+  body.trm #t3sk,
+  body.trm #tbsk {
+    right: 10px;
+    left: calc(64% + 4px);
+  }
+
+  body.trm #tr3 .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  body.trm #trb .row {
+    display: contents;
+  }
+
+  body.trm #tr3 .row .b {
+    min-height: 46px;
+  }
+
+  body.trm .trset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  body.trm .trset>.mu {
+    grid-column: 1/-1;
+  }
+
+  body.trm .trset .b {
+    min-height: 44px;
+  }
+
+  body.trm #tr3 .trset .b {
+    grid-column: 1/-1;
+  }
+
+  body.trm .trset.trrow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  body.trm .trlb {
+    min-width: 0;
+  }
+
+  body.trm .trset .seg {
+    display: flex;
+    width: 100%;
+  }
+
+  body.trm .trset .seg button {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  /* running: only a big red Stop remains; the whole screen also stops the timer */
+  body.trrun.trm #t3go,
+  body.trrun.trm #tbgo {
+    right: 10px;
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+  }
+
+  body.trrun.trm #t3sk,
+  body.trrun.trm #tbsk {
+    visibility: hidden;
+  }
 }
 </style>
 </head>
@@ -2996,7 +3195,7 @@ body.trrun header button {
     ></div>
 <div class="lgd" id="lgd"
       ><div class="lgh"
-        ><b>Solve log &amp; stats</b
+        ><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Solve log &amp; stats</b
         ><button class="x" id="lgx" aria-label="Close"
           ><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             ><path d="M3 3l10 10M13 3L3 13"
@@ -3008,7 +3207,7 @@ body.trrun header button {
       ></div>
 <div class="card"
         ><div class="row" style="justify-content:space-between;margin-bottom:6px"
-          ><b>Solve log</b
+          ><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Solve log</b
           ><button class="b" id="cl">Clear</button
         ></div
         ><div class="tbl"
@@ -3136,7 +3335,7 @@ body.trrun header button {
 
 <div class="fp pn" id="fp" data-w="340" data-side="l" data-rt="#pvc"
   ><div class="row" style="justify-content:flex-end"
-    ><button class="b" id="pt">Cube preview ▸</button
+    ><button class="b" id="pt"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bt">Cube preview ▸</span></button
     ><span class="pnb"></span
   ></div
   ><div class="card" id="pvc" hidden
@@ -24881,7 +25080,7 @@ $('bk').onclick = menu;
 $('cx').onclick = () => $('ov').classList.remove('open');
 const pvSet = (o) => {
   $('pvc').hidden = !o;
-  $('pt').textContent = 'Cube preview ' + (o ? '▾' : '▸');
+  $('pt').querySelector('.bt').textContent = 'Cube preview ' + (o ? '▾' : '▸');
   $('pvb').classList.toggle('on', o);
 };
 $('pt').onclick = () => {
@@ -26723,8 +26922,36 @@ function cubeSvg(blind) {
   return `<svg viewBox="0 0 100 104" aria-hidden="true"><polygon points="50,8 92,32 92,80 50,104 8,80 8,32" fill="#15171a"/><g transform="translate(0,2)">${top}${left}${right}</g>${eye}</svg>`;
 }
 
+// Trainer icons: an OLL-style case diagram (3x3 trainer) and a letter 3-cycle (3BLD trainer)
+function trainerSvg(kind) {
+  const hex = '<polygon points="50,8 92,32 92,80 50,104 8,80 8,32" fill="#15171a"/>';
+  if (kind === 'a3') {
+    const c = 13, g = 2.5, x0 = 50 - (3 * c + 2 * g) / 2, y0 = 40;
+    // Sune (OLL 27): yellow cross + one oriented corner (front-left); the other three corners are twisted
+    const m = [[0, 1, 0], [1, 1, 1], [1, 1, 0]];
+    let h = '';
+    for (let r = 0; r < 3; r++)
+      for (let k = 0; k < 3; k++)
+        h += `<rect x="${(x0 + k * (c + g)).toFixed(1)}" y="${(y0 + r * (c + g)).toFixed(1)}" width="${c}" height="${c}" rx="2" fill="${m[r][k] ? '#ffd500' : '#3b4048'}"/>`;
+    const bar = (x, y, w, hh) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${hh}" rx="1.5" fill="#ffd500"/>`,
+      sx = (k) => x0 + k * (c + g),
+      sy = (r) => y0 + r * (c + g);
+    h += bar(sx(0), y0 - 7, c, 4.5); // back-left corner: yellow faces back
+    h += bar(x0 + 3 * c + 2 * g + 2.5, sy(0), 4.5, c); // back-right corner: yellow faces right
+    h += bar(sx(2), y0 + 3 * c + 2 * g + 2.5, c, 4.5); // front-right corner: yellow faces front
+    return `<svg viewBox="0 0 100 104" aria-hidden="true">${hex}${h}</svg>`;
+  }
+  // abld: three letters connected by a 3-cycle of arrows
+  const node = (x, y, col, t) => `<circle cx="${x}" cy="${y}" r="10" fill="${col}"/><text x="${x}" y="${y + 4.2}" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="12" font-weight="800" fill="#15171a">${t}</text>`,
+    arr = (d) => `<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" marker-end="url(#abm)"/>`;
+  return `<svg viewBox="0 0 100 104" aria-hidden="true">${hex}<defs><marker id="abm" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--ac)"/></marker></defs>`
+    + arr('M58 40Q79 49 72 62') + arr('M64 82Q50 93 36 82') + arr('M28 62Q21 49 42 40')
+    + node(50, 32, '#ffd500', 'A') + node(75, 74, '#2fbf71', 'B') + node(25, 74, '#e0405f', 'C') + '</svg>';
+}
+
 document.querySelectorAll('[data-ic]').forEach((e) => {
-  e.innerHTML = cubeSvg(e.dataset.ic === 'bld' || e.dataset.ic === 'abld');
+  const k = e.dataset.ic;
+  e.innerHTML = k === 'a3' || k === 'abld' ? trainerSvg(k) : cubeSvg(k === 'bld');
 });
 
 // ===== Lock the page behind a full-screen Algorithms / Settings panel =====
