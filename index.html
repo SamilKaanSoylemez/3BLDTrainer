@@ -6,6 +6,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BLD Trainer</title>
   <link rel="icon" href="data:,">
+<script>
+/* Anti-flash bootstrap: runs before the page paints.
+   Keeps the UI hidden until the main script has applied the saved mode/settings,
+   and sets the saved theme immediately so the background is already correct. */
+(function(){
+  var d=document.documentElement;
+  d.classList.add('boot');
+  try{
+    var A='bldtrainer:',h=location.hash,
+    L=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname),
+    g=function(k){var v=localStorage.getItem(A+k);if(v===null&&L)v=localStorage.getItem(k);return v},
+    m=h==='#3x3'?'3x3':h==='#a3'?'a3':h==='#3bld'?'bld':h==='#abld'?'abld':g('cube_mode'),
+    c=JSON.parse(g((m==='3x3'||m==='a3'?'c:':'')+'cfg')),
+    T=['light','dark','midnight','slate','sepia','forest','ocean','rose','amoled','sunset'];
+    if(c&&T.indexOf(c.theme)>-1)d.setAttribute('data-theme',c.theme);
+  }catch(e){}
+  /* safety net: never leave the page hidden if the main script fails */
+  setTimeout(function(){d.classList.remove('boot')},3000);
+})();
+</script>
+<style>
+html.boot{background:var(--bg)}
+html.boot body,html.boot body *{visibility:hidden!important}
+</style>
 <style>
 body.running #scr:disabled {
   opacity: 1;
@@ -1031,10 +1055,14 @@ a.cm {
   position: sticky;
   top: 46px;
   z-index: 1;
-  background: var(--sf);
-  padding: 6px 0;
-  margin: 0 0 6px;
+  background: none;
+  padding: 6px 10px;
+  margin: 0 -10px 6px;
   border-bottom: 1px solid var(--bd);
+}
+
+.f2bar.stuck {
+  background: var(--sf);
 }
 
 .f2a {
@@ -28158,7 +28186,49 @@ $('home').onclick = (e) => {
   if (b) applyMode(b.dataset.go);
 };
 $('hm').onclick = () => applyMode(null);
-applyMode(MODE);
+// ---- F2L slot bar: solid background only while it is pinned (stuck) at the top of the scrolling panel
+const f2Scroller = (el) => {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o === 'auto' || o === 'scroll') return p;
+  }
+  return document.scrollingElement;
+};
+let f2Raf = 0;
+const f2Stick = () => {
+  f2Raf = 0;
+  document.querySelectorAll('.f2bar').forEach((bar) => {
+    // pin the bar right under whatever stays on top: the panel's "Algorithms" header, or the page header on phone
+    const sc = f2Scroller(bar),
+      isDoc = sc === document.scrollingElement || sc === document.documentElement || sc === document.body,
+      pnh = bar.closest('#al') && bar.closest('#al').querySelector('.pnh'),
+      hd = document.querySelector('header');
+    let top = 46;
+    if (pnh && pnh.offsetHeight > 0 && getComputedStyle(pnh).position === 'sticky') top = pnh.offsetHeight;
+    else if (hd && getComputedStyle(hd).position === 'sticky')
+      top = hd.offsetHeight + (parseFloat(getComputedStyle(hd).top) || 0);
+    else top = 0;
+    bar.style.top = top + 'px';
+    const
+      base = isDoc ? 0 : sc.getBoundingClientRect().top + (sc.clientTop || 0),
+      st = (isDoc ? (window.scrollY || sc.scrollTop) : sc.scrollTop) > 0 &&
+        bar.getBoundingClientRect().top - base <= top + 1;
+    bar.classList.toggle('stuck', st);
+  });
+};
+const f2Queue = () => {
+  if (!f2Raf) f2Raf = requestAnimationFrame(f2Stick);
+};
+document.addEventListener('scroll', f2Queue, true);
+addEventListener('resize', f2Queue);
+document.addEventListener('click', f2Queue);
+new MutationObserver(f2Queue).observe($('al'), { childList: true, subtree: true });
+
+try {
+  applyMode(MODE);
+} finally {
+  document.documentElement.classList.remove('boot');
+}
 </script>
 
 </body></html>
