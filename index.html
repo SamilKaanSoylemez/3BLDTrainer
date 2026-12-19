@@ -20,7 +20,9 @@
     m=h==='#3x3'?'3x3':h==='#a3'?'a3':h==='#3bld'?'bld':h==='#abld'?'abld':g('cube_mode'),
     c=JSON.parse(g((m==='3x3'||m==='a3'?'c:':'')+'cfg')),
     T=['light','dark','midnight','slate','sepia','forest','ocean','rose','amoled','sunset'];
-    if(c&&T.indexOf(c.theme)>-1)d.setAttribute('data-theme',c.theme);
+    if(c&&c.theme==='auto'&&!c.rd)d.setAttribute('data-theme','dark');
+    else if(c&&T.indexOf(c.theme)>-1)d.setAttribute('data-theme',c.theme);
+    else if(!c)d.setAttribute('data-theme','dark');
   }catch(e){}
   /* safety net: never leave the page hidden if the main script fails */
   setTimeout(function(){d.classList.remove('boot')},3000);
@@ -184,8 +186,10 @@ textarea {
   cursor: pointer;
 }
 
-.b:hover {
-  border-color: var(--ac);
+@media (hover:hover) {
+  .b:hover {
+    border-color: var(--ac);
+  }
 }
 
 .b.p {
@@ -342,8 +346,10 @@ th {
   cursor: pointer;
 }
 
-.mi:hover {
-  border-color: var(--ac);
+@media (hover:hover) {
+  .mi:hover {
+    border-color: var(--ac);
+  }
 }
 
 .s {
@@ -558,8 +564,10 @@ textarea.s {
   cursor: pointer;
 }
 
-.x:hover {
-  border-color: var(--ac);
+@media (hover:hover) {
+  .x:hover {
+    border-color: var(--ac);
+  }
 }
 
 a.bk {
@@ -939,6 +947,67 @@ textarea.scr {
 .thb.on {
   border-color: var(--ac);
 }
+
+/* scrollbars follow the active theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb,var(--ac) 55%,var(--sf)) color-mix(in srgb,var(--bg) 70%,var(--sf));
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: color-mix(in srgb,var(--bg) 70%,var(--sf)); border-radius: 8px; }
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb,var(--ac) 55%,var(--sf));
+  border-radius: 8px;
+  border: 2px solid color-mix(in srgb,var(--bg) 70%,var(--sf));
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--ac); }
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* solve log: odd / even numbered solves get two close shades of the theme; both fade with Panel Opacity */
+#lg tr.lo td { background: color-mix(in srgb,var(--sf) var(--op,100%),transparent); }
+#lg tr.le td { background: color-mix(in srgb,color-mix(in srgb,var(--ac) 11%,var(--sf)) var(--op,100%),transparent); }
+
+/* settings: title + Full Screen / Back / close stay pinned at the top while scrolling */
+#ov { padding-top: 0; }
+#ov .w > .row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: -14px -14px 16px;
+  padding: calc(14px + env(safe-area-inset-top,0px)) 14px 10px;
+  background: var(--sf);
+  border-bottom: 1px solid var(--bd);
+}
+
+/* Show memo: a side tab from the left (same width as Settings) that sits between the scramble panel and the
+   solve log and never changes the layout, so the timer does not move */
+body.tp #mo {
+  position: fixed;
+  left: 12px;
+  top: var(--mo-t,120px);
+  width: var(--mo-w,min(640px,calc(100vw - 24px)));
+  max-width: calc(100vw - 24px);
+  max-height: var(--mo-h,40dvh);
+  box-sizing: border-box;
+  margin: 0!important;
+  padding: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+  text-align: left;
+  background: color-mix(in srgb,var(--sf) var(--op,100%),transparent);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  z-index: 4;
+}
+body.tp #mo:not([hidden]) { animation: moIn .12s ease-out; }
+@keyframes moIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+body.tp #mo .mm { max-width: 100%; }
+
+.thb .thi { display: inline-block; width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
 
 .thb i {
   position: absolute;
@@ -1590,8 +1659,10 @@ em.prc {
   cursor: pointer;
 }
 
-.st .stl:hover {
-  border-color: var(--ac);
+@media (hover:hover) {
+  .st .stl:hover {
+    border-color: var(--ac);
+  }
 }
 
 .st .stl b {
@@ -1616,6 +1687,15 @@ body.nsl {
 .ov.full,
 .ap.full {
   overscroll-behavior: contain;
+}
+
+#bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 40%, rgba(0, 0, 0, var(--vig, 0)) 100%);
 }
 
 #bg::after {
@@ -1723,6 +1803,8 @@ body.nsl {
 /* ---------- desktop: new mobile-only elements stay out of the way ---------- */
 #lgb,
 #pvb,
+#trs,
+#trsh,
 .lgh {
   display: none;
 }
@@ -1763,15 +1845,15 @@ header .b,
 }
 
 /* ---------- mobile: full-screen touch layout (home screen untouched) ---------- */
-@media (max-width:720px) {
-  body:not(.onhome) {
+@media (max-width:720px), (min-width:721px) and (pointer:coarse) {
+  body:not(.tp):not(.onhome) {
     position: fixed;
     inset: 0;
     overflow: hidden;
     overscroll-behavior: none;
   }
 
-  #main.w {
+  body:not(.tp) #main.w {
     display: grid;
     grid-template-rows: auto minmax(0,1fr);
     height: 100dvh;
@@ -1785,29 +1867,43 @@ header .b,
     -webkit-touch-callout: none;
   }
 
-  #main button,
-  #main select,
-  #main input,
-  #main a {
+  body:not(.tp) #main button,
+  body:not(.tp) #main select,
+  body:not(.tp) #main input,
+  body:not(.tp) #main a {
     touch-action: manipulation;
   }
 
-  #scr {
+  body:not(.tp) #scr {
     user-select: text;
     -webkit-user-select: text;
     touch-action: auto;
   }
 
   /* header -> icon bar: Home + Settings first, then Log, Algorithms, Theme */
-  header {
+  body:not(.tp) header {
     margin: 0 0 8px;
   }
 
-  #ttl {
-    display: none;
+  /* page name on phones (the icon bar has no room for it): a quiet line above the icons */
+  body:not(.tp) header {
+    flex-wrap: wrap;
   }
 
-  header .row {
+  body:not(.tp) #ttl {
+    display: block;
+    flex: 0 0 100%;
+    margin: 0 0 6px 2px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    color: var(--mu);
+    -webkit-text-stroke: 0;
+    paint-order: normal;
+    text-shadow: none;
+  }
+
+  body:not(.tp) header .row {
     width: 100%;
     flex-wrap: nowrap;
     gap: 8px;
@@ -1815,7 +1911,7 @@ header .b,
     align-items: center;
   }
 
-  header .b {
+  body:not(.tp) header .b {
     display: grid;
     place-items: center;
     padding: 0;
@@ -1823,11 +1919,11 @@ header .b,
     height: 42px;
   }
 
-  header .bt {
+  body:not(.tp) header .bt {
     display: none;
   }
 
-  header .mi-ic {
+  body:not(.tp) header .mi-ic {
     display: block;
     width: 22px;
     height: 22px;
@@ -1838,50 +1934,50 @@ header .b,
     stroke-linejoin: round;
   }
 
-  #hm,
-  #se {
+  body:not(.tp) #hm,
+  body:not(.tp) #se {
     width: 50px;
     height: 50px;
   }
 
-  #hm {
+  body:not(.tp) #hm {
     order: 1;
   }
 
-  #se {
+  body:not(.tp) #se {
     order: 2;
   }
 
-  #lgb {
+  body:not(.tp) #lgb {
     display: grid;
     order: 3;
     margin-left: auto;
   }
 
-  #pvb {
+  body:not(.tp) #pvb {
     display: grid;
     order: 4;
   }
 
-  #pvb.on {
+  body:not(.tp) #pvb.on {
     border-color: var(--ac);
     color: var(--ac);
   }
 
-  #ab {
+  body:not(.tp) #ab {
     order: 5;
   }
 
-  #th {
+  body:not(.tp) #th {
     order: 6;
   }
 
-  #pt {
+  body:not(.tp) #pt {
     display: none;
   }
 
   /* controls sit on the top and bottom edges; the centre stays open for the timer */
-  #pr {
+  body:not(.tp) #pr {
     display: grid;
     min-height: 0;
     grid-template-columns: repeat(12,minmax(0,1fr));
@@ -1889,30 +1985,30 @@ header .b,
     gap: 4px 6px;
   }
 
-  #pr>.card {
+  body:not(.tp) #pr>.card {
     display: contents;
   }
 
-  #pr .b {
+  body:not(.tp) #pr .b {
     padding: 10px 6px;
     min-height: 44px;
     font-size: 13px;
   }
 
-  #note,
-  #hint,
-  #spw>.mu {
+  body:not(.tp) #note,
+  body:not(.tp) #hint,
+  body:not(.tp) #spw>.mu {
     display: none;
   }
 
-  #warn {
+  body:not(.tp) #warn {
     grid-row: 1;
     grid-column: 1/-1;
     margin: 0;
     font-size: 12px;
   }
 
-  #mode {
+  body:not(.tp) #mode {
     grid-row: 2;
     grid-column: 1/-1;
     margin: 0!important;
@@ -1921,12 +2017,12 @@ header .b,
     align-self: center;
   }
 
-  #mode .seg {
+  body:not(.tp) #mode .seg {
     width: 100%;
     flex-wrap: nowrap;
   }
 
-  #mode .seg button {
+  body:not(.tp) #mode .seg button {
     flex: 1 1 auto;
     white-space: nowrap;
     padding: 5px 4px;
@@ -1935,7 +2031,7 @@ header .b,
     line-height: 1.1;
   }
 
-  #scr {
+  body:not(.tp) #scr {
     grid-row: 3;
     grid-column: 1/-1;
     margin: 0;
@@ -1944,12 +2040,12 @@ header .b,
     min-height: 0;
   }
 
-  #cr1,
-  #cr2 {
+  body:not(.tp) #cr1,
+  body:not(.tp) #cr2 {
     display: contents;
   }
 
-  #nw {
+  body:not(.tp) #nw {
     grid-row: 4;
     grid-column: 1/9;
     padding: 4px 8px!important;
@@ -1958,7 +2054,7 @@ header .b,
     align-self: center;
   }
 
-  #cp {
+  body:not(.tp) #cp {
     grid-row: 4;
     grid-column: 9/13;
     padding: 4px 8px!important;
@@ -1967,14 +2063,14 @@ header .b,
     align-self: center;
   }
 
-  #ph {
+  body:not(.tp) #ph {
     grid-row: 6;
     grid-column: 1/-1;
     align-self: end;
     margin: 0;
   }
 
-  #tm {
+  body:not(.tp) #tm {
     grid-row: 7;
     grid-column: 1/-1;
     align-self: start;
@@ -1982,17 +2078,17 @@ header .b,
     font-size: clamp(72px,27vw,132px);
   }
 
-  #mt {
+  body:not(.tp) #mt {
     grid-row: 9;
     grid-column: 1/5;
   }
 
-  #ma {
+  body:not(.tp) #ma {
     grid-row: 9;
     grid-column: 5/9;
   }
 
-  #spw {
+  body:not(.tp) #spw {
     grid-row: 9;
     grid-column: 9/13;
     margin: 0!important;
@@ -2000,40 +2096,40 @@ header .b,
     justify-content: stretch;
   }
 
-  #spg {
+  body:not(.tp) #spg {
     display: flex;
     width: 100%;
   }
 
-  #spg button {
+  body:not(.tp) #spg button {
     flex: 1;
     padding: 10px 2px;
     font-size: 12px;
   }
 
-  .lg2 {
+  body:not(.tp) .lg2 {
     display: none;
   }
 
-  #go,
-  #rs {
+  body:not(.tp) #go,
+  body:not(.tp) #rs {
     display: none;
   }
 
   /* solve in progress: hide every control (layout stays put) and let taps fall through to the timer pad */
-  body.running button,
-  body.running select,
-  body.running input,
-  body.running summary,
-  body.running header a {
+  body:not(.tp).running button,
+  body:not(.tp).running select,
+  body:not(.tp).running input,
+  body:not(.tp).running summary,
+  body:not(.tp).running header a {
     visibility: hidden;
   }
 
-  body.running #scr,
-  body.running #note,
-  body.running #warn,
-  body.running #mode,
-  body.running #mo {
+  body:not(.tp).running #scr,
+  body:not(.tp).running #note,
+  body:not(.tp).running #warn,
+  body:not(.tp).running #mode,
+  body:not(.tp).running #mo {
     visibility: hidden;
     pointer-events: none;
     user-select: none;
@@ -2041,7 +2137,7 @@ header .b,
   }
 
   /* memo = bottom sheet above the bottom controls */
-  #mo {
+  body:not(.tp) #mo {
     position: fixed;
     left: 10px;
     right: 10px;
@@ -2061,7 +2157,7 @@ header .b,
   }
 
   /* solve log + stats: slide-over drawer */
-  .lgd {
+  body:not(.tp) .lgd {
     display: block;
     position: fixed;
     inset: 0 0 0 auto;
@@ -2078,23 +2174,26 @@ header .b,
     -webkit-user-select: text;
   }
 
-  body.lgo .lgd {
+  body:not(.tp).lgo .lgd {
     transform: none;
     visibility: visible;
     transition: transform .2s ease-out;
   }
 
-  .lgh {
+  body:not(.tp) .lgh {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
   }
 
-  .lgd .card {
+  body:not(.tp) .lgd .card {
     margin-bottom: 12px;
   }
+}
 
+/* panels (settings / algorithms / analysis) are full-screen sheets on phones only; tablets keep the desktop panels */
+@media (max-width:720px) {
   /* panels become full-screen sheets */
   .ov,
   .ap,
@@ -2137,6 +2236,28 @@ header .b,
 
   .rz {
     display: none!important;
+  }
+
+  /* panels always open expanded on phones, so no Full Screen toggle */
+  #sfs,
+  #afs {
+    display: none!important;
+  }
+}
+
+/* ---------- touch tablets: phone-style timer, centred and scaled up ---------- */
+@media (min-width:721px) and (pointer:coarse) {
+  body:not(.onhome):not(.tp) #main.w {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  body:not(.onhome):not(.tp) #tm {
+    font-size: clamp(120px,17vw,200px);
+  }
+
+  body.trm .trl {
+    font-size: clamp(110px,16vw,180px);
   }
 }
 
@@ -2635,14 +2756,97 @@ em.p2t {
   background: repeating-linear-gradient(90deg,var(--ac) 0 14px,var(--c2,var(--ac)) 14px 28px);
 }
 
+/* ===== Home on phones: all four modes visible at once, no scrolling ===== */
+@media (max-width:720px) {
+  .home {
+    overflow: hidden;
+    align-items: stretch;
+    padding: max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));
+  }
+
+  .hw,
+  .hw:has(.hb.g4) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    justify-content: center;
+  }
+
+  .hw h1 {
+    font-size: 30px;
+    margin: 6px 0 2px;
+  }
+
+  .hw .sub {
+    font-size: 14px;
+  }
+
+  .hb.g4 {
+    flex: none;
+    margin: 22px 0 0;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: clamp(168px,27dvh,240px);
+    gap: 12px;
+  }
+
+  .hb.g4 .big {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 14px 10px 12px;
+    border-radius: 18px;
+    min-height: 0;
+  }
+
+  .hb.g4 .big .ic {
+    width: clamp(64px,12dvh,100px);
+    height: clamp(64px,12dvh,100px);
+    margin-bottom: 4px;
+  }
+
+  .hb.g4 .big em {
+    font-size: 10px;
+    margin-top: 2px;
+  }
+
+  .hb.g4 .big b {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+
+  .hb.g4 .big p,
+  .hb.g4 .big ul,
+  .hb.g4 .big .go {
+    display: none;
+  }
+}
+
+@media (max-width:720px) and (max-height:700px) {
+  .hb.g4 .big .ic {
+    width: 56px;
+    height: 56px;
+  }
+}
+
 /* ===== Algorithm trainers ===== */
-body.trm #ab,
 body.trm #pvb,
 body.trm #lgb,
-body.trm #fp {
+body.trm #fp,
+body.trab #ab {
   display: none!important;
 }
 
+@media (min-width:721px) {
+  body.trm #ab {
+    display: none!important;
+  }
+}
+
+/* desktop: the trainer shows the algorithm list inline; on phones it is a sheet like on the 3x3 page */
+@media (min-width:721px) {
 body.tra3 #al {
   position: static!important;
   inset: auto!important;
@@ -2664,6 +2868,7 @@ body.tra3 #al {
 body.tra3 #al .pnh,
 body.tra3 #al .pnc>.card:first-child {
   display: none;
+}
 }
 
 .trt {
@@ -2785,6 +2990,12 @@ body.tra3 #al .pnc>.card:first-child {
   word-break: break-word;
 }
 
+.trhid {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
 .trcase code {
   display: block;
   margin: 8px auto;
@@ -2852,6 +3063,12 @@ body.tra3 #al .pnc>.card:first-child {
   min-width: 150px;
 }
 
+.trdn {
+  padding: 3px 10px;
+  font-size: 12px;
+  min-height: 30px;
+}
+
 .trempty {
   padding: 18px 8px;
   color: var(--mu);
@@ -2864,7 +3081,22 @@ body.trrun header button {
   opacity: .55;
 }
 
-@media (max-width:720px) {
+body.trrun.trm #main :is(button,input,select,textarea,summary,a,label,.stb,.lk) {
+  pointer-events: none;
+}
+
+body.trrun.trm #main #t3go,
+body.trrun.trm #main #tbgo {
+  pointer-events: auto;
+}
+
+body.trrun.trm #al,
+body.trrun.trm #t3st,
+body.trrun.trm #tbst {
+  opacity: .55;
+}
+
+@media (max-width:720px), (min-width:721px) and (pointer:coarse) {
   body.trm #main.w {
     display: block;
     height: 100dvh;
@@ -2893,6 +3125,15 @@ body.trrun header button {
   /* ---- trainer redesign: compact cards, big thumb-zone Start/Stop dock, no overlapping buttons ---- */
   body.trm #main.w {
     padding-bottom: calc(92px + env(safe-area-inset-bottom,0px));
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body.trm #main.w input,
+  body.trm #main.w textarea {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   body.trm section>.card {
@@ -2901,30 +3142,113 @@ body.trrun header button {
     border-radius: 12px;
   }
 
+  /* header: Session (right) + Algorithms, like the Solve log on the 3x3 page */
+  body.trm #trs {
+    display: grid;
+    order: 3;
+    margin-left: auto;
+  }
+
+  body.trm #ab {
+    order: 5;
+  }
+
+  body.trm #th {
+    order: 6;
+  }
+
+  body.trm .gh {
+    display: none;
+  }
+
+  /* Session = slide-over drawer */
+  body.trm #t3st,
+  body.trm #tbst {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(100%,520px);
+    height: 100dvh;
+    z-index: 25;
+    background: var(--bg);
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: calc(env(safe-area-inset-top,0px) + 62px) 12px calc(env(safe-area-inset-bottom,0px) + 14px);
+    overflow: auto;
+    touch-action: pan-y;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform .2s ease-out,visibility 0s .2s;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  body.trso #t3st,
+  body.trso #tbst {
+    transform: none;
+    visibility: visible;
+    transition: transform .2s ease-out;
+  }
+
+  body.trso #trsh {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(100%,520px);
+    z-index: 26;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+    padding: calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;
+  }
+
+  body.trm #t3st>.trt:first-child>b,
+  body.trm #tbst>.trt:first-child>b {
+    display: none;
+  }
+
+  body.trm #al {
+    z-index: 25;
+  }
+
+  /* the case + timer comes first; set/option pickers sit below it */
+  body.trm #tr3,
+  body.trm #trb {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.trm #tr3[hidden],
+  body.trm #trb[hidden] {
+    display: none;
+  }
+
+  body.trm #tr3>.card:nth-child(2),
+  body.trm #trb>.card:nth-child(2) {
+    order: -1;
+  }
+
   body.trm .trt {
     margin-bottom: 6px;
   }
 
-  body.trm .trt>.mu {
+  body.trm section>.card:not(#t3st):not(#tbst) .trt>.mu {
     display: none;
   }
 
   body.trm .trchips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 6px -12px 12px;
-    padding: 2px 12px 6px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  body.trm .trchips::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 12px;
   }
 
   body.trm .trchip {
-    flex: none;
-    min-height: 40px;
+    flex: 0 1 auto;
+    min-height: 38px;
+    padding: 4px 11px;
+    gap: 6px;
+    font-size: 13.5px;
   }
 
   body.trm .trmd {
@@ -3015,6 +3339,10 @@ body.trrun header button {
     grid-column: 1/-1;
   }
 
+  body.trm #trb .trset .b:last-child {
+    grid-column: 1/-1;
+  }
+
   body.trm .trset.trrow {
     display: flex;
     flex-direction: column;
@@ -3049,6 +3377,447 @@ body.trrun header button {
   body.trrun.trm #tbsk {
     visibility: hidden;
   }
+
+  /* solve in progress: hide everything (layout stays put) except the case/letter, the timer and Stop */
+  body.trrun.trm #main * {
+    visibility: hidden;
+  }
+
+  body.trrun.trm #tr3>.card:nth-child(2),
+  body.trrun.trm #tr3>.card:nth-child(2) *,
+  body.trrun.trm #trb>.card:nth-child(2),
+  body.trrun.trm #trb>.card:nth-child(2) * {
+    visibility: visible;
+  }
+
+  body.trrun.trm #tr3>.card:nth-child(2) :is(button,.trset,.trset *,#t3ht):not(.tgo),
+  body.trrun.trm #trb>.card:nth-child(2) :is(button,.trset,.trset *,#tbht):not(.tgo) {
+    visibility: hidden;
+  }
+}
+
+/* ===== Timer pages (3×3 / 3BLD): top bar · timer · solve log + cube preview · bottom bar ===== */
+body:not(.tp) #pr.tpg { display: none; }
+html:has(body.tp) { overflow: hidden; }
+body.tp { overflow: hidden; overscroll-behavior: none; }
+body.tp #main { display: contents; }
+body.tp #main > header { display: none; }
+body.tp #pr.tpg {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  z-index: 1;
+}
+body.tp #tpt {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top,0px) + 8px) 12px 10px;
+  background: color-mix(in srgb,var(--sf) var(--op,100%),transparent);
+  border-bottom: 1px solid var(--bd);
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  max-height: 46dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.tp .tpr1 { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; }
+body.tp #mode { margin: 0; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+body.tp #mode select {
+  width: auto;
+  min-width: 150px;
+  max-width: min(300px,100%);
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--tx);
+  font-weight: 600;
+}
+body.tp #nw { flex: none; white-space: nowrap; padding: 9px 14px; }
+body.tp #scr {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--tx);
+  text-align: center;
+  resize: none;
+  overflow: hidden;
+  box-shadow: none;
+  outline: none;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+  font: 600 clamp(18px,2.8vw,28px)/1.5 ui-monospace,Menlo,Consolas,monospace;
+  word-spacing: .3em;
+}
+body.tp #scr:focus { border-color: var(--ac); }
+body.tp #scr::placeholder { font-size: 14px; font-weight: 500; opacity: .55; word-spacing: 0; }
+body.tp #note {
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.tp #note:empty { display: none; }
+body.tp #warn { margin: 0; }
+body.tp #cr1 { justify-content: center; gap: 6px; }
+body.tp #cr1 .b { padding: 5px 10px; font-size: 13px; }
+
+body.tp #tmz {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+body.tp #tm {
+  margin: 0;
+  font: 700 clamp(56px,min(19vw,18dvh),220px)/1 ui-monospace,Menlo,Consolas,monospace;
+  font-variant-numeric: tabular-nums;
+}
+body.tp #hint { max-width: 520px; font-size: 12px; }
+body.tp #spw { justify-content: center; }
+@media (pointer:coarse) { body.tp #cr2 { display: none; } }
+
+body.tp #tpl {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 0 8px 8px;
+  height: clamp(150px,30dvh,340px);
+}
+body.tp #tpl > * { min-height: 0; min-width: 0; }
+body.tp #lgd {
+  flex: 1 1 58%;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb,var(--sf) var(--op,100%),transparent);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  overflow: hidden;
+}
+body.tp .lgtop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--bd);
+}
+body.tp .lgtop .mu { font-weight: 600; }
+body.tp .lgtop .sp { flex: 1; }
+body.tp #sea {
+  flex: 0 1 170px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--tx);
+}
+body.tp .lgtop .b { padding: 5px 10px; white-space: nowrap; }
+body.tp .lgbd {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
+}
+body.tp #lgd .st { grid-template-columns: repeat(auto-fill,minmax(84px,1fr)); gap: 6px; }
+body.tp #lgd .st > div { padding: 6px 8px; }
+body.tp .lgrow { justify-content: space-between; margin: 10px 0 6px; }
+body.tp #lgd thead th { position: sticky; top: -8px; background: color-mix(in srgb,var(--sf) var(--op,100%),transparent); z-index: 1; }
+body.tp.lgoff #lgd { display: none; }
+body.tp #fp {
+  position: static;
+  flex: 1 1 42%;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  z-index: auto;
+}
+body.tp #fp > .row { display: none; }
+body.tp #fp .card {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: 12px;
+  box-shadow: none;
+}
+body.tp #pv .net { max-width: var(--nw,100%); margin: 0 auto; }
+body.tp:not(.pvon) #fp { display: none; }
+body.tp.lgoff:not(.pvon) #tpl { display: none; }
+
+body.tp #nb {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom,0px));
+  background: var(--sf);
+  border-top: 1px solid var(--bd);
+}
+body.tp #nb button {
+  flex: 0 0 clamp(38px,8.5vw,74px);
+  min-width: 0;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  background: var(--bg);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+}
+body.tp #nb button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+body.tp #nb button .mi-ic { width: 20px; height: 20px; }
+body.tp #nb button.on { background: var(--ac2); border-color: var(--ac); }
+body.tp #nb button.nm {
+  flex: 1 1 0;
+  font-size: clamp(10px,3vw,22px);
+  font-weight: 800;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--ac2);
+}
+@media (hover:hover) { body.tp #nb button:hover { border-color: var(--ac); } }
+@media (max-width:560px) { body.tp #nb button:not(.nm) span { display: none; } }
+@media (min-width:721px) {
+  body.tp .ov, body.tp .ap { top: 12px; bottom: 84px; }
+  /* log keeps the same width/position whether the cube preview is on or off; its slot is reserved */
+  body.tp #tpl { height: clamp(250px,38dvh,420px); align-items: stretch; }
+  body.tp #tpl #lgd { flex: 0 0 calc(58% - 4px); height: 100%; }
+  body.tp #tpl #fp { flex: 0 0 calc(42% - 4px); height: 100%; }
+  body.tp:not(.pvon) #fp { display: flex; visibility: hidden; pointer-events: none; }
+  body.tp.lgoff.pvon #tpl #fp { flex: 1 1 100%; }
+  body.tp #fp .card { overflow: hidden; height: 100%; }
+}
+
+/* focus mode: only the timer stays visible while a solve runs (layout stays put) */
+body.tp.running #tpt,
+body.tp.running #tpl,
+body.tp.running #nb,
+body.tp.running #cr2,
+body.tp.running #spw,
+body.tp.running #hint { visibility: hidden; }
+
+/* cube preview settings: icons next to the settings (desktop / tablet), one compact line on phones */
+#pvs .pvd { display: contents; }
+#pvs .pvm { display: none; }
+.pvi { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vertical-align: -2px; }
+#pvs .seg .pvi { margin-right: 5px; }
+.cdot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--bd); flex: none; vertical-align: -2px; }
+#pvs .pvg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bi circle { stroke: var(--tx); stroke-width: 1.4; }
+.cpop { position: fixed; z-index: 70; display: flex; gap: 8px; padding: 8px; background: var(--sf); border: 1px solid var(--bd); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.cpop button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--bd); cursor: pointer; }
+.cpop button.on { border-color: var(--ac); box-shadow: 0 0 0 2px var(--ac); }
+@media (max-width:720px) {
+  body.tp #pvs .pvd { display: none; }
+  body.tp #pvs { margin-bottom: 4px!important; flex-wrap: nowrap; }
+  body.tp #pvs .pvm { display: flex; align-items: center; gap: 6px; width: 100%; flex-wrap: nowrap; }
+  body.tp #pvs .pvm > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 9px;
+    background: var(--bg);
+    color: var(--tx);
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  body.tp #pvs .pvm .pvt { width: 36px; padding: 0; justify-content: center; }
+  body.tp #pvs .pvm .pvt .pvi { width: 18px; height: 18px; }
+  body.tp #pvs .pvb { margin-left: auto; display: inline-flex; gap: 6px; }
+  body.tp #pvs .pvb button { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 50%; border: 2px solid var(--bd); background: var(--bg); display: inline-flex; align-items: center; cursor: pointer; }
+  body.tp #pvs .pvb button.on { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac); }
+  body.tp #pvs .pvb .pvi { width: 20px; height: 20px; }
+  body.tp #pvc { overflow: hidden; padding: 4px; }
+  body.tp #pv { touch-action: none; overflow: hidden; }
+  body.tp #pv .mu { display: none; }
+  body.tp.pvon #fp { flex: 1 1 65%; }
+  body.tp.pvon #lgd { flex: 1 1 35%; }
+  body.tp.pvon .lgtop .mu, body.tp.pvon #seaN, body.tp.pvon #seaR { display: none; }
+  body.tp.pvon .lgtop { gap: 4px; padding: 6px; }
+  body.tp.pvon #sea { flex: 1 1 auto; }
+  body.tp #pvs .pvm { gap: 4px; }
+  body.tp #pvs .pvm > button { height: 30px; padding: 0 6px; gap: 4px; font-size: 12px; }
+  body.tp #pvs .pvm .pvt { width: 30px; padding: 0; }
+  body.tp #pvs .pvb { gap: 3px; }
+  body.tp #pvs .pvb button { width: 26px; height: 26px; }
+  body.tp #pvs .pvb .pvi { width: 18px; height: 18px; }
+}
+
+#cl:disabled { opacity: .4; cursor: not-allowed; }
+/* solve log: every column fits on a phone without sideways scrolling */
+body.tp #lgd .lgdel { padding: 3px 7px; line-height: 1; }
+body.tp #lgd .ts { display: none; }
+@media (max-width:720px) {
+  body.tp #lgd .tbl { overflow-x: hidden; }
+  body.tp #lgd table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  body.tp #lgd th { font-size: 9.5px; letter-spacing: 0; padding: 5px 2px; }
+  body.tp #lgd td { padding: 5px 1px; white-space: nowrap; }
+  body.tp #lgd th { padding: 5px 1px; }
+  body.tp #lgd td .b, body.tp #lgd td .lk { padding: 2px 4px; font-size: 10.5px; min-height: 0; }
+  body.tp #lgd .lgdel { padding: 3px 6px; }
+  body.tp #lgd .tl { display: none; }
+  body.tp #lgd .ts { display: inline; }
+}
+
+/* Import / Export dialog */
+.iem { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.iem[hidden] { display: none; }
+.iem { box-sizing: border-box; }
+.iec { width: min(520px,100%); max-height: 100%; overflow: auto; margin: 0; }
+@media (max-width:720px) {
+  /* phones: dialogs sit at the top so the on-screen keyboard never covers their buttons */
+  .iem { align-items: flex-start; padding-top: calc(env(safe-area-inset-top,0px) + 12px); }
+}
+.iec textarea { width: 100%; height: 110px; margin-top: 8px; font: 12px ui-monospace,Menlo,Consolas,monospace; box-sizing: border-box; }
+
+/* justified text: multi-line descriptive paragraphs only. The last line stays left-aligned, so one-line labels and
+   notes look exactly as before. Headings, buttons, tables, stats, timer, scrambles, memo letters and code stay as they were. */
+.big p,
+.warn,
+.trempty,
+#tbin,
+.al > div.mu,
+.alt > div.mu,
+.su,
+#ov div.mu:not([style*="text-align:center"]),
+#al div.mu:not([style*="text-align:center"]),
+#mo div.mu,
+.iem p,
+.iem div.mu {
+  text-align: justify;
+  text-align-last: left;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+}
+/* 3x3 algorithm trainer */
+/* the case picture sits above the name / algorithm instead of floating over them */
+.trcase .pvw,
+.trcase .pvn,
+.trcase .pvn3 {
+  float: none;
+  margin: 0 auto 8px;
+}
+.trcase .pvw,
+.trcase .pvn { width: fit-content; }
+.trqw {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 8px;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.trqw .pvw,
+.trqw .pvn,
+.trqw .pvn3 { margin: 0; }
+.trq,
+.trqc::after {
+  font: 700 28px/1 ui-monospace,Menlo,Consolas,monospace;
+  color: var(--mu);
+}
+.trq {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.trcase code.trqc {
+  position: relative;
+  color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.trcase code.trqc * { color: transparent!important; }
+.trqc::after {
+  content: '?';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* buttons: Start + Skip on one row, the four view / auto options on another, both centred and wrapping cleanly */
+#tr3 .trgo,
+#tr3 .trvw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+#tr3 .trvw { margin-top: 8px; }
+#tr3 .trvw .b {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width:720px), (min-width:721px) and (pointer:coarse) {
+  body.trm #tr3 .trgo { margin: 0; min-height: 0; }
+}
+/* setting names sit right next to their explanation, left-aligned (not spread across the card, not justified) */
+.trt { justify-content: flex-start; gap: 4px 12px; }
+.trt > .mu,
+.trt > b,
+.trset,
+.trset > .mu { text-align: left; text-align-last: left; }
+#alt { text-align: justify; text-align-last: left; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.su code,
+.al code,
+.alt code,
+#ov code {
+  text-align: left;
+  text-align-last: left;
+  hyphens: none;
 }
 </style>
 </head>
@@ -3090,7 +3859,7 @@ body.trrun header button {
         ><span class="ic" data-ic="a3"></span
         ><em>Practice</em
         ><b>3×3 Algorithm Trainer</b
-        ><p>Drill F2L, OLL, PLL and ZBLL cases at random: only the ones you are learning, or everything.</p
+        ><p>Drill F2L, OLL, PLL, COLL, SV, WV and ZBLL cases at random: only the ones you are learning, or everything.</p
         ><ul
           ><li>Learning / All</li
           ><li>Edit algs live</li
@@ -3127,7 +3896,7 @@ body.trrun header button {
         ><span class="bt">Home</span
       ></button
       ><button class="b" id="th" aria-label="Theme" title="Theme"
-        ><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"
+        ><svg class="mi-ic" id="thI" viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .1-2.1 1.3-2.1H16a5 5 0 0 0 5-5c0-5-4-9.3-9-9.3z"
           /><circle cx="7.5" cy="11" r="1"
           /><circle cx="10.5" cy="7" r="1"
@@ -3162,75 +3931,12 @@ body.trrun header button {
           /><path d="M9 13h6M9 17h6"
         /></svg
       ></button
+      ><button class="b" id="trs" aria-label="Session" title="Session"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></button
     ></div
   ></header>
+<div id="trsh"><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Session</b><button class="x" id="trsx" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
 
 
-<section id="pr">
-<div class="card" id="scc"
-      ><div class="mu" id="note"></div
-      ><div class="warn" id="warn" hidden></div
-      ><div id="mode" style="margin:10px 0"></div
-      ><textarea class="scr" id="scr" rows="2" spellcheck="false"></textarea>
-<div class="row" id="cr1"
-        ><button class="b p" id="nw">New scramble</button
-        ><button class="b" id="cp">Copy</button
-        ><button class="b bo" id="mt">Show memo</button
-        ><button class="b bo" id="ma">Memo Animation</button
-      ></div>
-<div id="mo" class="bo" hidden style="margin-top:14px"></div
-    ></div>
-<div class="card"
-      ><div class="ph" id="ph">Ready</div
-      ><div class="tm" id="tm">0.00</div>
-<div class="row" id="cr2" style="justify-content:center"
-        ><button class="b p" id="go">Start memo</button
-        ><button class="b" id="rs">Reset</button
-      ></div>
-<div class="mu" id="hint" style="text-align:center;margin-top:8px">Space: memo → execution → stop</div>
-<div class="row bo" id="spw" style="justify-content:center;margin-top:10px;align-items:center"
-        ><span class="mu">Timer</span
-        ><span class="seg" id="spg"></span
-      ></div
-    ></div>
-<div class="lgd" id="lgd"
-      ><div class="lgh"
-        ><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Solve log &amp; stats</b
-        ><button class="x" id="lgx" aria-label="Close"
-          ><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            ><path d="M3 3l10 10M13 3L3 13"
-          /></svg
-        ></button
-      ></div>
-<div class="card"
-        ><div class="st" id="sts"></div
-      ></div>
-<div class="card"
-        ><div class="row" style="justify-content:space-between;margin-bottom:6px"
-          ><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Solve log</b
-          ><button class="b" id="cl">Clear</button
-        ></div
-        ><div class="tbl"
-          ><table
-            ><thead
-              ><tr
-                ><th>#</th
-                ><th class="bo">Memo</th
-                ><th class="bo">Exec</th
-                ><th>Total</th
-                ><th>Ao5</th
-                ><th>Ao12</th
-                ><th>Result</th
-                ><th>Type</th
-                ><th></th
-              ></tr
-            ></thead
-            ><tbody id="lg"></tbody
-          ></table
-        ></div
-      ></div>
-</div>
-</section>
 <section id="tr3" hidden>
 <div class="card"
       ><div class="trt"
@@ -3247,17 +3953,26 @@ body.trrun header button {
         ><b>Scramble</b
         ><span class="mu">Random hides which algorithm solves the case</span
       ></div>
-<div class="trmd" id="t3sc"></div
+<div class="trmd" id="t3sc"></div>
+<div class="trt" style="margin-top:14px"
+        ><b>Case order</b
+        ><span class="mu">Balanced shows every selected case once before any case repeats</span
+      ></div>
+<div class="trmd" id="t3od"></div
     ></div>
 <div class="card"
       ><div class="trcase" id="t3cs"></div>
 <div class="ph" id="t3ph">Ready</div
       ><div class="tm" id="t3tm">0.00</div>
-<div class="row" style="justify-content:center"
+<div class="row trgo"
         ><button class="b p tgo" id="t3go">Start</button
         ><button class="b" id="t3sk">Skip case</button
+      ></div>
+<div class="row trvw"
         ><button class="b" id="t3pk">Show the Case</button
         ><button class="b" id="t3rv">Show algorithm</button
+        ><button class="b" id="t3ac" title="Every new case starts with its picture already shown">Case from start</button
+        ><button class="b" id="t3aa" title="Every new case starts with its algorithm already shown">Algorithm from start</button
       ></div>
 <div class="mu" id="t3ht" style="text-align:center;margin-top:8px"></div>
 <div class="trset" style="justify-content:center"
@@ -3288,6 +4003,10 @@ body.trrun header button {
 <div class="trset trrow"
         ><span class="trlb">Mode</span
         ><span class="seg" id="tbmd"></span
+      ></div>
+<div class="trset trrow"
+        ><span class="trlb">Order</span
+        ><span class="seg" id="tbod" title="Balanced shows every letter (or pair) once before any repeats"></span
       ></div
     ></div>
 <div class="card"
@@ -3333,16 +4052,73 @@ body.trrun header button {
   ></section>
 </div>
 
-<div class="fp pn" id="fp" data-w="340" data-side="l" data-rt="#pvc"
-  ><div class="row" style="justify-content:flex-end"
-    ><button class="b" id="pt"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bt">Cube preview ▸</span></button
-    ><span class="pnb"></span
-  ></div
-  ><div class="card" id="pvc" hidden
-    ><div class="row" id="pvs" style="margin-bottom:8px"></div
-    ><div id="pv"></div
-  ></div
-></div>
+<section id="pr" class="tpg">
+<div id="tpt">
+  <div class="tpr1"><div id="mode"></div><button class="b p" id="nw">New scramble</button></div>
+  <textarea class="scr" id="scr" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Type or paste your own scramble" aria-label="Scramble (you can type your own)"></textarea>
+  <div class="mu" id="note"></div>
+  <div class="warn" id="warn" hidden></div>
+  <div class="row" id="cr1"><button class="b" id="cp">Copy</button><button class="b bo" id="mt">Show memo</button><button class="b bo" id="ma">Memo Animation</button></div>
+  <div id="mo" class="bo" hidden></div>
+</div>
+<div id="tmz">
+  <div class="ph" id="ph">Ready</div>
+  <div class="tm" id="tm">0.00</div>
+  <div class="row" id="cr2"><button class="b p" id="go">Start</button><button class="b" id="rs">Reset</button></div>
+  <div class="mu" id="hint"></div>
+  <div class="row bo" id="spw"><span class="mu">Timer</span><span class="seg" id="spg"></span></div>
+</div>
+<div id="tpl">
+  <div class="lgd" id="lgd">
+    <div class="lgtop"><span class="mu">Season</span><select id="sea" aria-label="Season"></select><button class="b" id="seaR" aria-label="Rename season" title="Rename this season"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="b" id="seaN" title="Start a new season (older seasons stay saved)">+ New</button><span class="sp"></span><button class="x" id="lgx" aria-label="Close solve log" title="Close solve log"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="lgbd">
+      <div class="st" id="sts"></div>
+      <div class="row lgrow"><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Solve log</b><button class="b" id="cl" title="Clear the solves of this season">Clear</button></div>
+      <div class="tbl"><table><thead><tr><th>#</th><th class="bo">Memo</th><th class="bo">Exec</th><th>Total</th><th>Ao5</th><th>Ao12</th><th>Result</th><th>Type</th><th></th><th></th></tr></thead><tbody id="lg"></tbody></table></div>
+    </div>
+  </div>
+  <div class="fp" id="fp">
+    <div class="row"><button class="b" id="pt"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bt">Cube preview ▸</span></button></div>
+    <div class="card" id="pvc" hidden><div class="row" id="pvs" style="margin-bottom:8px"></div><div id="pv"></div></div>
+  </div>
+</div>
+<div id="nb" role="toolbar" aria-label="Timer menu">
+  <button type="button" id="nbSe" aria-label="Settings" title="Settings"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
+  <button type="button" id="nbIe" aria-label="Import / Export" title="Import / Export (backup)"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4 14l4 4 4-4"/><path d="M16 20V6M12 10l4-4 4 4"/></svg><span>Import / Export</span></button>
+  <button type="button" id="nbTh" aria-label="Theme" title="Dark / light theme"><svg class="mi-ic" id="nbThI" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><span>Theme</span></button>
+  <button type="button" id="nbN" class="nm" title="Back to the start screen">3BLD TRAINER</button>
+  <button type="button" id="nbLg" class="on" aria-label="Solve log" title="Show / hide the solve log"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>Solve log</span></button>
+  <button type="button" id="nbAb" aria-label="Algorithms" title="Algorithms"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12L3 7M12 12v10"/></svg><span>Algs</span></button>
+  <button type="button" id="nbPv" aria-label="Cube preview" title="Show / hide the cube preview"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span></button>
+</div>
+</section>
+<div class="iem" id="snm" hidden role="dialog" aria-modal="true" aria-labelledby="snt">
+  <div class="card iec" style="max-width:380px">
+    <p id="snt" style="margin:0 0 10px;font-weight:600"></p>
+    <input type="text" id="sni" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Season name" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit">
+    <div class="mu" id="sne" style="min-height:1.4em;margin-top:6px;color:var(--bad)"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="b" id="snn">Cancel</button><button class="b p" id="sny">Create</button></div>
+  </div>
+</div>
+<div class="iem" id="cfm" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfmt">
+  <div class="card iec" style="max-width:380px">
+    <p id="cfmt" style="margin:0 0 16px;font-weight:600;line-height:1.4"></p>
+    <div class="row" style="justify-content:flex-end"><button class="b" id="cfmn">Cancel</button><button class="b p" id="cfmy">Delete</button></div>
+  </div>
+</div>
+<div class="iem" id="iem" hidden role="dialog" aria-modal="true" aria-label="Import / Export">
+  <div class="card iec">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><b class="tti"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4 14l4 4 4-4"/><path d="M16 20V6M12 10l4-4 4 4"/></svg>Import / Export</b><button class="x" id="iex" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <p class="mu" style="margin:0 0 10px">A backup holds everything on this device: settings, algorithms, 3×3 and 3BLD seasons and all their solves.</p>
+    <div class="row"><button class="b p" id="ied">Download backup (.json)</button><button class="b" id="iecp">Copy backup text</button></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+    <div class="mu" style="margin-bottom:6px">Restore from a backup: choose the file, or paste its text.</div>
+    <input type="file" id="iefl" accept=".json,application/json,text/plain" style="max-width:100%">
+    <textarea id="iet" placeholder="…or paste the backup text here" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button class="b p" id="iei">Import</button></div>
+    <div class="mu" id="ies" style="margin-top:8px;min-height:1.4em"></div>
+  </div>
+</div>
 <div class="an pn" id="an" data-w="380" data-side="r"
   ><div class="row" style="justify-content:space-between;margin-bottom:6px"
     ><b id="ant">Animation</b
@@ -3565,6 +4341,7 @@ let MODE = (() => {
   START = IS3 ? 'Start' : 'Start memo';
 const SAN_K = {
   cfg: (v) => sanitizeCfg(v),
+  seasons: (v) => sanitizeSeasons(v),
   log: (v) => sanitizeLog(v),
   slots: (v) => sanitizeSlots(v),
   bg: (v) => okBg(v) ? v : ''
@@ -3572,8 +4349,9 @@ const SAN_K = {
 const store = {
   get(k) {
     try {
-      const v = jp(lsGet(NS + k));
-      return SAN_K[k] ? SAN_K[k](v) : v;
+      const v = jp(lsGet(NS + k)),
+        san = SAN_K[k] || (/^log:s[1-9]\d{0,5}$/.test(k) ? SAN_K.log : null);
+      return san ? san(v) : v;
     } catch (e) {
       return null;
     }
@@ -3582,8 +4360,42 @@ const store = {
     try {
       localStorage.setItem(APP + NS + k, JSON.stringify(v));
     } catch (e) {}
+  },
+  del(k) {
+    try {
+      localStorage.removeItem(APP + NS + k);
+    } catch (e) {}
   }
 };
+
+// ---- Seasons: every season keeps its own solve log. Season 1 keeps the original 'log' key, so solves saved by
+// earlier versions stay exactly where they were; later seasons are stored under 'log:s2', 'log:s3', ...
+const SEA_RE = /^s[1-9]\d{0,5}$/,
+  sanitizeSeasons = (v) => {
+    const o = { act: 's1', next: 2, list: [] },
+      seen = new Set();
+    if (isObj(v) && Array.isArray(v.list)) {
+      v.list.slice(0, 500).forEach((x) => {
+        if (isObj(x) && typeof x.id === 'string' && SEA_RE.test(x.id) && !seen.has(x.id)) {
+          seen.add(x.id);
+          o.list.push({ id: x.id, n: noMk(x.n, 40) || 'Season ' + x.id.slice(1), ts: clampN(x.ts, 0, 8.64e15, 0) });
+        }
+      });
+      if (typeof v.act === 'string' && seen.has(v.act)) o.act = v.act;
+    }
+    if (!o.list.length) o.list.push({ id: 's1', n: 'Season 1', ts: 0 });
+    if (!o.list.some((x) => x.id === o.act)) o.act = o.list[0].id;
+    o.next = Math.max(2, clampN(isObj(v) ? v.next : 2, 2, 1e6, 2), ...o.list.map((x) => +x.id.slice(1) + 1));
+    return o;
+  },
+  logKey = (id) => id === 's1' ? 'log' : 'log:' + id;
+let SEA = null;
+const seaLoad = () => SEA = store.get('seasons') || sanitizeSeasons(null),
+  curLogKey = () => logKey((SEA || seaLoad()).act),
+  loadLog = () => {
+    seaLoad();
+    return store.get(curLogKey()) || [];
+  };
 
 // ---- cube model
 const FN = 'URFDLB',
@@ -3739,6 +4551,32 @@ const pri = (P) => {
   });
   return o;
 };
+const THEMES = [
+  { id: 'dark', n: 'Dark', bg: '#151719', sf: '#1e2124', ac: '#6fb3b6', tx: '#e6e7e8',
+    ic: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>' },
+  { id: 'light', n: 'Light', bg: '#f6f6f4', sf: '#fff', ac: '#2f6f73', tx: '#1d2125',
+    ic: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
+  { id: 'midnight', n: 'Midnight', bg: '#0b1020', sf: '#131a2e', ac: '#7aa2f7', tx: '#e3e8f5',
+    ic: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M17 2.5v4M15 4.5h4"/>' },
+  { id: 'slate', n: 'Slate', bg: '#e9edf1', sf: '#f7f9fb', ac: '#3b6ea5', tx: '#1f2933',
+    ic: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>' },
+  { id: 'ocean', n: 'Ocean', bg: '#0a1a24', sf: '#10242f', ac: '#4cc3d9', tx: '#dff0f5',
+    ic: '<path d="M2 7c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6 0"/><path d="M2 12c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6 0"/><path d="M2 17c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6 0"/>' },
+  { id: 'sepia', n: 'Sepia', bg: '#f3ead8', sf: '#fbf5e8', ac: '#8a5a2b', tx: '#3a2f22',
+    ic: '<path d="M5 3.5h10a4 4 0 0 1 4 4v13H9a4 4 0 0 1-4-4v-13z"/><path d="M9 8.5h6M9 12.5h6"/>' },
+  { id: 'forest', n: 'Forest', bg: '#111a15', sf: '#18241d', ac: '#6fbf8e', tx: '#e2eee6',
+    ic: '<path d="M12 2.5l6 8h-3.2l4.2 6H5l4.2-6H6l6-8z"/><path d="M12 16.5v5"/>' },
+  { id: 'rose', n: 'Rose', bg: '#fbeff1', sf: '#fff8f9', ac: '#c2456b', tx: '#3a2328',
+    ic: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10 7.5 10 4.5 12 3c2 1.5 2 4.5 0 6.8zM14.2 12c2.3-2 5.3-2 6.8 0-1.5 2-4.5 2-6.8 0zM12 14.2c2 2.3 2 5.3 0 6.8-2-1.5-2-4.5 0-6.8zM9.8 12c-2.3 2-5.3 2-6.8 0 1.5-2 4.5-2 6.8 0z"/>' },
+  { id: 'amoled', n: 'AMOLED', bg: '#000', sf: '#0c0c0c', ac: '#5fd0a0', tx: '#ededed',
+    ic: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>' },
+  { id: 'sunset', n: 'Sunset', bg: '#1a1020', sf: '#241730', ac: '#ff8a5b', tx: '#f3e8f7',
+    ic: '<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v3M4.8 11l1.8 1.8M19.2 11l-1.8 1.8"/>' }
+];
+const thIdx = () => Math.max(0, THEMES.findIndex((t) => t.id === cfg.theme));
+const thNext = () => {
+  cfg.theme = THEMES[(thIdx() + 1) % THEMES.length].id;
+};
 const DEF = {
   split: true,
   eb: 'DF',
@@ -3756,20 +4594,24 @@ const DEF = {
   pw: {},
   key: 'Space',
   sz: {},
-  theme: 'auto',
+  theme: 'dark',
   bl: 6,
   op: 100,
   acc: '',
   rad: -1,
-  tc: 'n',
+  tc: 'h',
   dim: 0,
   bri: 100,
+  vig: 0,
   ff: 's',
   bord: 'black',
   pg1: '#2f9e6b',
   pg2: '#d9784a',
   hms: '500',
-  mode: 'wca',
+  mode: 'rnd',
+  rd: 0,
+  lgp: true,
+  pvp: false,
   len: 20,
   top: 'W',
   front: 'G',
@@ -3781,6 +4623,10 @@ const DEF = {
   tbon: false,
   t3m: 'a',
   t3sc: 'r',
+  t3o: 'r',
+  tbo: 'r',
+  t3ac: false,
+  t3aa: false,
   t3sel: []
 };
 const DEFC = () => JSON.parse(JSON.stringify(DEF));
@@ -3850,6 +4696,7 @@ const sanitizeCfg = (raw) => {
   if ('op' in o) o.op = clampN(o.op, 10, 100, 100);
   if ('bri' in o) o.bri = clampN(o.bri, 0, 300, 100);
   if ('dim' in o) o.dim = clampN(o.dim, 0, 100, 0);
+  if ('vig' in o) o.vig = clampN(o.vig, 0, 100, 0);
   if ('rad' in o) o.rad = clampN(o.rad, -1, 100, -1);
   if ('hms' in o) o.hms = String(Math.round(clampN(o.hms, 0, 5000, 500)));
   if ('key' in o && !/^[A-Za-z0-9]{1,24}$/.test(o.key)) o.key = 'Space';
@@ -3897,6 +4744,15 @@ if (IS3 && !cfg.y3) {
   cfg.y3 = 1;
 }
 cfg.bg = store.get('bg') || '';
+// one-time switch to the new defaults (Random scrambles, dark theme) for settings saved by earlier versions
+const rdMig = () => {
+  if (cfg.rd) return;
+  cfg.rd = 1;
+  cfg.mode = 'rnd';
+  if (cfg.theme === 'auto') cfg.theme = 'dark';
+  save();
+};
+rdMig();
 const CV = {
   W: [0, 1, 0],
   Y: [0, -1, 0],
@@ -4052,12 +4908,12 @@ function iso(t) {
 }
 
 const MODES_BLD = {
+  rnd: ['Random', 'Random moves.', (n) => rm(n)],
   wca: [
     'WCA 3BLD',
     'Random moves plus an orientation rotation made of wide moves. The preview shows the cube after the whole scramble; the memo is read relative to the centres.',
     (n) => rm(n).concat([rnd(["Rw", "Rw'", "Fw", "Fw'", "Uw", "Uw'", "Rw Uw", "Fw Rw2"])])
   ],
-  rnd: ['Random', 'Random moves.', (n) => rm(n)],
   cor: ['Only Corner', 'Nearly every corner scrambled; edges verified untouched.', () => iso('c')],
   edg: [
     'Only Edge',
@@ -4066,11 +4922,11 @@ const MODES_BLD = {
   ]
 };
 const MODES_3X3 = {
-  wca: ['WCA-Style', 'Random moves, 20 by default.', (n) => rm(n)],
-  rnd: ['Fully random', 'Random moves.', (n) => rm(n)]
+  rnd: ['Random', 'Random moves.', (n) => rm(n)],
+  wca: ['WCA-Style', 'Random moves, 20 by default.', (n) => rm(n)]
 };
 let MODES = IS3 ? MODES_3X3 : MODES_BLD;
-if (IS3 && !MODES[cfg.mode]) cfg.mode = 'wca';
+if (IS3 && !MODES[cfg.mode]) cfg.mode = 'rnd';
 let S = ST.map((s) => s.f),
   SM = S,
   SCT = [],
@@ -4114,12 +4970,12 @@ function ap(txt) {
 
 function md() {
   $('mode').innerHTML =
-    '<span class="seg">' +
+    '<select id="sty" aria-label="Scramble type" title="Scramble type">' +
       Object
         .keys(MODES)
-        .map((k) => `<button data-m="${k}" class="${k===cfg.mode?'on':''}">${MODES[k][0]}</button>`)
+        .map((k) => `<option value="${k}"${k===cfg.mode?' selected':''}>${MODES[k][0]}</option>`)
         .join('') +
-      '</span>';
+      '</select>';
 }
 
 function ns() {
@@ -4135,15 +4991,37 @@ function ns() {
   md();
 }
 
-$('mode').onclick = (e) => {
-  const b = e.target.closest('button');
-  if (b) {
-    cfg.mode = b.dataset.m;
+$('mode').onchange = (e) => {
+  const b = e.target.closest('select');
+  if (b && !isRun() && MODES[b.value]) {
+    cfg.mode = b.value;
     save();
     ns();
   }
 };
+// the scramble box always shows the whole scramble (no inner scrollbar): it grows with its text
+const scFit = () => {
+  const e = $('scr');
+  e.style.height = 'auto';
+  e.style.height = e.scrollHeight + 'px';
+};
+{
+  const e = $('scr'),
+    d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  Object.defineProperty(e, 'value', {
+    get() {
+      return d.get.call(e);
+    },
+    set(v) {
+      d.set.call(e, v);
+      scFit();
+    },
+    configurable: true
+  });
+  addEventListener('resize', scFit);
+}
 $('scr').oninput = () => {
+  scFit();
   old = null;
   prac = false;
   $('warn').hidden = true;
@@ -4320,6 +5198,7 @@ function memoShow() {
           ? `<div class="mu">Parity: odd number of edge targets.${pa&&sn?' Pseudo swap applied: '+sn+'. Finish with the parity algorithm that swaps them.':' Do a parity algorithm (see Algorithms).'}</div>`
           : ''
       );
+  moPlace();
 }
 
 $('mo').onclick = (e) => {
@@ -4335,11 +5214,56 @@ $('mo').onclick = (e) => {
     memoShow();
   }
 };
+// the memo tab sits between the scramble panel and the solve log; it uses the settings width and keeps clear of the timer
+function moPlace() {
+  const mo = $('mo');
+  if (!mo || mo.hidden) return;
+  const R = (el) => (el && el.offsetParent !== null ? el.getBoundingClientRect() : null),
+    tpt = R($('tpt')),
+    tpl = R($('tpl')),
+    nb = R($('nb')),
+    top = (tpt ? tpt.bottom : 0) + 8,
+    lim = Math.min(tpl ? tpl.top : 1e9, nb ? nb.top : 1e9, innerHeight) - 8,
+    W = Math.min(640, innerWidth - 24);
+  let left = 1e9,
+    tmTop = 1e9;
+  [$('ph'), $('tm')].forEach((el) => {
+    if (!el || el.offsetParent === null) return;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const b = r.getBoundingClientRect();
+    if (b.width) {
+      left = Math.min(left, b.left);
+      tmTop = Math.min(tmTop, b.top);
+    }
+  });
+  const cr = R($('cr2'));
+  if (cr) {
+    left = Math.min(left, cr.left);
+    tmTop = Math.min(tmTop, cr.top);
+  }
+  let w = W,
+    bottom = lim;
+  const avail = left - 24;
+  if (left < 1e9 && avail < W) {
+    if (avail >= 240) w = avail;
+    else bottom = Math.min(lim, tmTop - 8); // narrow screens: keep the full width but stop above the timer
+  }
+  const st = mo.style;
+  st.setProperty('--mo-t', top + 'px');
+  st.setProperty('--mo-w', w + 'px');
+  st.setProperty('--mo-h', Math.max(100, bottom - top) + 'px');
+}
+addEventListener('resize', moPlace);
+if (window.ResizeObserver) ['tpt', 'tpl', 'tmz'].forEach((id) => $(id) && new ResizeObserver(moPlace).observe($(id)));
 $('mt').onclick = () => {
   if (IS3 || isRun()) return;
   $('mo').hidden = !$('mo').hidden;
   $('mt').textContent = $('mo').hidden ? 'Show memo' : 'Hide memo';
-  if (!$('mo').hidden) memoShow();
+  if (!$('mo').hidden) {
+    memoShow();
+    moPlace();
+  }
 };
 
 // ---- preview
@@ -4384,27 +5308,106 @@ function pvc2(id = 'pvs') {
               '</span>'
             : ''
         )
-        : '<span class="seg">' +
-          [['2d', '2D'], ['3d', '3D']].map(([
-            a,
-            b
-          ]) => `<button data-pv="${a}" class="${cfg.view===a?'on':''}">${b}</button>`).join('') +
-          '</span>'
+        : PV_D()
     ) +
-      s('top', o, cfg.top) +
-      s('front', o.filter(([k]) => dot(CV[k], CV[cfg.top]) === 0), cfg.front) +
-      (
-        cfg.view === '3d' || id === 'ans'
-          ? s(
-            'bord',
-            [['black', 'Black border'], ['white', 'White border'], ['none', 'No border']],
-            cfg.bord
-          )
-          : ''
-      );
+      (id === 'ans' ? s('top', o, cfg.top) +
+        s('front', o.filter(([k]) => dot(CV[k], CV[cfg.top]) === 0), cfg.front) +
+        s('bord', [['black', 'Black border'], ['white', 'White border'], ['none', 'No border']], cfg.bord) : '');
+  if (id === 'pvs') $(id).innerHTML = PV_BOTH(s, o);
 }
 
+// ---- cube preview settings. Desktop / tablet: the usual list with a small icon next to each setting.
+// Phone: one compact line (view switch, Top / Front colour circles, border circles) so the preview never needs scrolling.
+const SQ_I = '<svg class="pvi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></svg>',
+  CB_I = '<svg class="pvi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12L3 7M12 12v10"/></svg>',
+  dotI = (c) => `<i class="cdot" style="background:${COL[c]}"></i>`,
+  bordI = (v) => v === 'none'
+    ? '<svg class="pvi bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke-dasharray="2.2 2.2"/></svg>'
+    : `<svg class="pvi bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="${v==='white'?'#f4f4f4':'#111'}"/></svg>`,
+  PV_D = () => '';
+function PV_BOTH(s, o) {
+  const fr = o.filter(([k]) => dot(CV[k], CV[cfg.top]) === 0),
+    is3 = cfg.view === '3d',
+    desk =
+      '<span class="pvd"><span class="seg">' +
+      [['2d', '2D', SQ_I], ['3d', '3D', CB_I]].map(([a, b, i]) => `<button data-pv="${a}" class="${cfg.view===a?'on':''}">${i}${b}</button>`).join('') +
+      '</span>' +
+      '<span class="pvg">' + dotI(cfg.top) + s('top', o, cfg.top) + '</span>' +
+      '<span class="pvg">' + dotI(cfg.front) + s('front', fr, cfg.front) + '</span>' +
+      (is3 ? '<span class="pvg">' + bordI(cfg.bord) + s('bord', [['black', 'Black border'], ['white', 'White border'], ['none', 'No border']], cfg.bord) + '</span>' : '') +
+      '</span>',
+    mob =
+      '<span class="pvm">' +
+      `<button class="pvt" data-pv="${is3 ? '2d' : '3d'}" aria-label="${is3 ? 'Switch to 2D' : 'Switch to 3D'}" title="${is3 ? '3D: tap for 2D' : '2D: tap for 3D'}">${is3 ? CB_I : SQ_I}</button>` +
+      `<button class="pvk" data-pk="top" aria-label="Top colour">Top ${dotI(cfg.top)}</button>` +
+      `<button class="pvk" data-pk="front" aria-label="Front colour">Front ${dotI(cfg.front)}</button>` +
+      (is3
+        ? '<span class="pvb">' +
+          ['black', 'white', 'none'].map((v) => `<button data-bv="${v}" aria-label="${v === 'none' ? 'No border' : v + ' border'}" title="${v === 'none' ? 'No border' : v + ' border'}" class="${cfg.bord === v ? 'on' : ''}">${bordI(v)}</button>`).join('') +
+          '</span>'
+        : '') +
+      '</span>';
+  return desk + mob;
+}
+
+// colour pick list (circles) for Top / Front on phones
+let cpop = null;
+const cpClose = () => {
+    if (cpop) {
+      cpop.remove();
+      cpop = null;
+    }
+  },
+  pvSetK = (k, v) => {
+    cfg[k] = v;
+    if (k === 'top' && dot(CV[cfg.top], CV[cfg.front]) !== 0)
+      cfg.front = Object.keys(CV).find((c) => dot(CV[c], CV[cfg.top]) === 0);
+    save();
+    rf();
+    if (cur === 5) sec(5);
+  };
+
+function cpOpen(btn) {
+  const k = btn.dataset.pk;
+  cpClose();
+  const d = document.createElement('div');
+  d.className = 'cpop';
+  d.innerHTML = Object.keys(CV)
+    .filter((c) => k === 'top' || dot(CV[c], CV[cfg.top]) === 0)
+    .map((c) => `<button type="button" data-cv="${c}" aria-label="${CN[c]}" title="${CN[c]}" class="${cfg[k] === c ? 'on' : ''}" style="background:${COL[c]}"></button>`)
+    .join('');
+  document.body.appendChild(d);
+  const r = btn.getBoundingClientRect(),
+    h = d.offsetHeight;
+  d.style.left = Math.max(6, Math.min(innerWidth - d.offsetWidth - 6, r.left)) + 'px';
+  d.style.top = (r.top - h - 6 < 6 ? r.bottom + 6 : r.top - h - 6) + 'px';
+  d.onclick = (e) => {
+    const b = e.target.closest('[data-cv]');
+    if (!b) return;
+    cpClose();
+    pvSetK(k, b.dataset.cv);
+  };
+  cpop = d;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (cpop && !cpop.contains(e.target) && !(e.target.closest && e.target.closest('[data-pk]'))) cpClose();
+}, true);
+
 $('pvs').onclick = (e) => {
+  const pk = e.target.closest('[data-pk]');
+  if (pk) {
+    if (cpop && cpop.dataset.k === pk.dataset.pk) cpClose();
+    else {
+      cpOpen(pk);
+      cpop.dataset.k = pk.dataset.pk;
+    }
+    return;
+  }
+  const bv = e.target.closest('[data-bv]');
+  if (bv) {
+    pvSetK('bord', bv.dataset.bv);
+    return;
+  }
   const c = e.target.closest('[data-cfv]');
   if (c) {
     cfg.cfv = c.dataset.cfv;
@@ -4424,12 +5427,7 @@ $('pvs').onchange = (e) => {
   const t = e.target,
     k = t.dataset.k;
   if (!k) return;
-  cfg[k] = t.value;
-  if (k === 'top' && dot(CV[cfg.top], CV[cfg.front]) !== 0)
-    cfg.front = Object.keys(CV).find((c) => dot(CV[c], CV[cfg.top]) === 0);
-  save();
-  rf();
-  if (cur === 5) sec(5);
+  pvSetK(k, t.value);
 };
 
 function cubeHtml(St, nd) {
@@ -4515,13 +5513,15 @@ $('cp').onclick = () => {
   } catch (e) {}
 };
 
+// phone layout, or a touch tablet: the timer uses the full-screen touch pad there (algorithm panels keep their own rules)
+const TOUCHUI = () => matchMedia('(max-width:720px), (min-width:721px) and (pointer:coarse)').matches;
 // ---- timer & log
 let st = 'idle',
   t0 = 0,
   tm = 0,
   iv,
   memo = 0,
-  log = store.get('log') || [];
+  log = loadLog();
 const f2 = (ms) => {
   const t = Math.floor(ms / 10) / 100;
   if (t < 60) return t.toFixed(2);
@@ -4544,9 +5544,13 @@ function setSplit(v) {
 function tmUI() {
   START = one() ? 'Start' : 'Start memo';
   if (st === 'idle' || st === 'done') $('go').textContent = START;
-  $('hint').textContent = one()
-    ? 'Hold the start key, release when it turns green to start · press any key to stop'
-    : 'Space: memo → execution → stop';
+  $('hint').textContent = TOUCHUI()
+    ? (one()
+      ? 'Touch and hold the timer until it turns green, release to start · tap to stop'
+      : 'Touch and hold until green, release for memo · tap for execution · tap to stop')
+    : (one()
+      ? 'Hold the start key, release when it turns green to start · press any key to stop'
+      : 'Space: memo → execution → stop');
   $('spg').innerHTML = [[1, 'Split<span class="lg2"> (memo + exec)</span>'], [0, 'Single']].map(([
     a,
     b
@@ -4584,7 +5588,7 @@ function syncRun() {
       shClose();
     } catch (x) {}
     b.classList.remove('lgo');
-    if (!IS3 && matchMedia('(max-width:720px)').matches) {
+    if (!IS3 && TOUCHUI()) {
       $('mo').hidden = true;
       $('mt').textContent = 'Show memo';
     }
@@ -4671,8 +5675,126 @@ function adv0() {
 }
 
 const sv = () => {
-  store.set('log', log);
+  store.set(curLogKey(), log);
   dl();
+};
+
+// ---- seasons: switch / start a new one (the solve log, Ao5 / Ao12, mean and best always use the active season only)
+function seaUI() {
+  const e = $('sea');
+  if (!e || !SEA) return;
+  e.innerHTML = SEA.list.map((x) => `<option value="${x.id}"${x.id === SEA.act ? ' selected' : ''}>${esc(x.n)}</option>`).join('');
+}
+
+function seaShow() {
+  if (old !== null) {
+    old = null;
+    $('warn').hidden = true;
+    $('note').textContent = '';
+  }
+  try {
+    shClose();
+  } catch (e) {}
+  seaUI();
+  dl();
+}
+
+function seaSet(id) {
+  if (isRun() || !SEA || id === SEA.act || !SEA.list.some((x) => x.id === id)) {
+    seaUI();
+    return;
+  }
+  SEA.act = id;
+  store.set('seasons', SEA);
+  log = store.get(curLogKey()) || [];
+  seaShow();
+}
+
+// default name: "Season X" with X the smallest positive integer not used by another season's name
+function seaFree() {
+  const used = new Set(SEA.list.map((x) => x.n.trim().toLowerCase()));
+  let n = 1;
+  while (used.has('season ' + n)) n++;
+  return 'Season ' + n;
+}
+
+function seaNew(name) {
+  if (isRun() || !SEA) return;
+  const id = 's' + SEA.next;
+  SEA.list.push({ id, n: name || seaFree(), ts: Date.now() });
+  SEA.next++;
+  SEA.act = id;
+  store.set('seasons', SEA);
+  store.set(logKey(id), []);
+  log = [];
+  seaShow();
+}
+function seaDel() {
+  if (isRun() || !SEA || SEA.list.length < 2 || log.length) return;
+  const i = SEA.list.findIndex((x) => x.id === SEA.act);
+  if (i < 0) return;
+  store.del(logKey(SEA.act));
+  SEA.list.splice(i, 1);
+  SEA.act = SEA.list[Math.min(i, SEA.list.length - 1)].id;
+  store.set('seasons', SEA);
+  log = store.get(curLogKey()) || [];
+  seaShow();
+}
+$('sea').onchange = () => seaSet($('sea').value);
+function seaRename(v) {
+  const c = SEA && SEA.list.find((x) => x.id === SEA.act);
+  if (!c) return;
+  c.n = v;
+  store.set('seasons', SEA);
+  seaUI();
+}
+
+// name box for "new season" and "rename season"
+let snMode = null;
+const snClose = () => {
+  $('snm').hidden = true;
+  snMode = null;
+};
+function snOpen(mode) {
+  if (isRun() || !SEA) return;
+  const c = SEA.list.find((x) => x.id === SEA.act);
+  snMode = mode;
+  $('snt').textContent = mode === 'new' ? 'Name the new season' : 'Rename this season';
+  $('sny').textContent = mode === 'new' ? 'Create' : 'Save';
+  $('sni').value = mode === 'new' ? seaFree() : c.n;
+  $('sne').textContent = '';
+  $('snm').hidden = false;
+  $('sni').focus();
+  $('sni').select();
+}
+function snOk() {
+  const v = $('sni').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!v) {
+    $('sne').textContent = 'Please type a name.';
+    return;
+  }
+  if (SEA.list.some((x) => x.n.toLowerCase() === v.toLowerCase() && !(snMode === 'rename' && x.id === SEA.act))) {
+    $('sne').textContent = 'There is already a season with that name.';
+    return;
+  }
+  const m = snMode;
+  snClose();
+  if (m === 'new') seaNew(v);
+  else seaRename(v);
+}
+$('seaN').onclick = () => snOpen('new');
+$('seaR').onclick = () => snOpen('rename');
+$('sny').onclick = snOk;
+$('snn').onclick = snClose;
+$('snm').onclick = (e) => {
+  if (e.target === $('snm')) snClose();
+};
+$('sni').oninput = () => ($('sne').textContent = '');
+$('sni').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    snOk();
+  } else if (e.key === 'Escape') snClose();
 };
 $('go').onclick = adv;
 $('rs').onclick = () => {
@@ -4766,10 +5888,42 @@ function loadOld(i) {
   w.textContent = 'Old solve: This scramble comes from a previous attempt. New attempts are logged as repeated solves.';
 }
 
+// warning dialog before anything is deleted
+let cfmFn = null;
+const cfmClose = () => {
+  $('cfm').hidden = true;
+  cfmFn = null;
+};
+function cfmAsk(msg, label, fn) {
+  $('cfmt').textContent = msg;
+  $('cfmy').textContent = label;
+  cfmFn = fn;
+  $('cfm').hidden = false;
+  $('cfmn').focus();
+}
+$('cfmy').onclick = () => {
+  const f = cfmFn;
+  cfmClose();
+  if (f) f();
+};
+$('cfmn').onclick = cfmClose;
+$('cfm').onclick = (e) => {
+  if (e.target === $('cfm')) cfmClose();
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('cfm').hidden) cfmClose();
+});
+
 $('cl').onclick = () => {
-  if (isRun()) return;
-  log = [];
-  sv();
+  if (isRun() || $('cl').disabled) return;
+  if (!log.length) {
+    cfmAsk('Are you sure that you want to delete this season?', 'Delete Season', seaDel);
+    return;
+  }
+  cfmAsk('Are you sure that you want to delete all records in this season?', 'Delete all', () => {
+    log = [];
+    sv();
+  });
 };
 // rolling average of n solves ending at row i: best and worst dropped, DNF counts as the worst; null before n solves exist
 const aoAt = (i, n) => {
@@ -4834,6 +5988,18 @@ function dl() {
     k
       ? `<div class="stl" data-st="${k}" role="button" tabindex="0" title="Click for details"><span class="mu">${a}</span><b>${b}</b></div>`
       : `<div><span class="mu">${a}</span><b>${b}</b></div>`).join('');
+  // an empty season turns "Clear" into "Delete Season" (not available while it is the only season)
+  {
+    const empty = !log.length,
+      only = !SEA || SEA.list.length < 2;
+    $('cl').textContent = empty ? 'Delete Season' : 'Clear';
+    $('cl').disabled = empty && only;
+    $('cl').title = !empty
+      ? 'Clear the solves of this season'
+      : only
+      ? 'The only season cannot be deleted'
+      : 'Delete this empty season';
+  }
   $('lg').innerHTML =
     log.map((x, i) => [i, x])
       .reverse()
@@ -4841,9 +6007,9 @@ function dl() {
       .map(([
         i,
         x
-      ]) => `<tr><td>${i+1}</td><td class="bo">${x.one?'–':f2(x.m)}</td><td class="bo">${x.one?'–':f2(x.e)}</td><td><button class="lk" data-sh="s|${i}">${f2(T(x))}${x.ok&&x.p2?'+':''}</button></td><td>${aoCell(i,5)}</td><td>${aoCell(i,12)}</td><td><button class="b ${x.ok?(x.p2?'rp2':'rok'):'rno'}" data-i="${i}" title="Click to cycle: Success, +2, DNF">${x.ok?(x.p2?'+2':'Success'):'DNF'}</button></td><td class="${x.prac?'prc':x.rep?'no':'ok'}">${x.prac?'Practice':x.rep?'Repeated':'New'}</td><td style="white-space:nowrap"><button class="b" data-sc="${i}"${x.scr?` title="${('Scramble: '+x.scr+(IS3?'':'\nMemo: '+(x.memo||'').replace(/\n/g,' | '))).replace(/"/g,'&quot;')}"`:' disabled'}>i</button> <button class="b" data-d="${i}">×</button></td></tr>`)
+      ]) => `<tr class="${(i+1)%2?'lo':'le'}"><td>${i+1}</td><td class="bo">${x.one?'–':f2(x.m)}</td><td class="bo">${x.one?'–':f2(x.e)}</td><td><button class="lk" data-sh="s|${i}">${f2(T(x))}${x.ok&&x.p2?'+':''}</button></td><td>${aoCell(i,5)}</td><td>${aoCell(i,12)}</td><td><button class="b ${x.ok?(x.p2?'rp2':'rok'):'rno'}" data-i="${i}" title="Click to cycle: Success, +2, DNF">${x.ok?(x.p2?'+2':'<span class="tl">Success</span><span class="ts">OK</span>'):'DNF'}</button></td><td class="${x.prac?'prc':x.rep?'no':'ok'}" title="${x.prac?'Practice':x.rep?'Repeated':'New'}"><span class="tl">${x.prac?'Practice':x.rep?'Repeated':'New'}</span><span class="ts">${x.prac?'Prac':x.rep?'Rep':'New'}</span></td><td><button class="b" data-sc="${i}"${x.scr?` title="${('Scramble: '+x.scr+(IS3?'':'\nMemo: '+(x.memo||'').replace(/\n/g,' | '))).replace(/"/g,'&quot;')}"`:' disabled'}>i</button></td><td><button class="b lgdel" data-d="${i}" aria-label="Delete this solve" title="Delete this solve"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></td></tr>`)
       .join('') ||
-      '<tr><td colspan="9" class="mu">No solves yet.</td></tr>';
+      '<tr><td colspan="10" class="mu">No solves yet.</td></tr>';
 }
 
 // ---- solve / average details + share modal
@@ -4854,7 +6020,7 @@ const p2 = (n) => String(n).padStart(2, '0'),
     return `${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}/${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
   },
   sstr = (x) => x.ok ? f2(x.m + x.e + (x.p2 ? 2000 : 0)) + (x.p2 ? '+' : '') : 'DNF',
-  isShOpen = () => !$('shm').hidden;
+  isShOpen = () => !$('shm').hidden || !$('iem').hidden || !$('cfm').hidden || !$('snm').hidden;
 let shTxt = '';
 
 function shClose() {
@@ -5300,7 +6466,19 @@ $('lg').onclick = (e) => {
       q.ok = true;
       q.p2 = 0;
     }
-  } else log.splice(b.dataset.d, 1);
+  } else {
+    if (isRun()) return;
+    const q = log[b.dataset.d];
+    if (!q) return;
+    cfmAsk('Are you sure that you want to delete solve #' + (+b.dataset.d + 1) + '?', 'Delete', () => {
+      const j = log.indexOf(q);
+      if (j >= 0) {
+        log.splice(j, 1);
+        sv();
+      }
+    });
+    return;
+  }
   sv();
 };
 
@@ -11871,6 +13049,2150 @@ const LIB_C = [
                 "Alternative 3",
                 "y M' U M2 U M2 U M' U2 M2",
                 "Alternative algorithm from the PLL Trainer."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / Sune (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "Sune",
+            "n": "COLL S 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U R' U R U2 R'",
+            "pv": "pll",
+            "iv": "OYGYYYYYRYxRBxYGxOYxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R' U2 R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y L' U2 L U L' U L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 L U L' U L U2 L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Sune",
+            "n": "COLL S 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R U R' U R2 D R' U2 R D' R2",
+            "pv": "pll",
+            "iv": "RYGYYYYYBYxROxYBxGYxO",
+            "pm": "y2 R U R' U R2 D R' U2 R D' R2 y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "r' F2 r U2 R U' r' F M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "L' U2 L U2 R U' L' U L R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "L' U2 L U2 l F' L' F M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Sune",
+            "n": "COLL S 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "L' R U R' U' L U2 R U2 R'",
+            "pv": "pll",
+            "iv": "GYBYYYYYRYxOOxYRxGYxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "M F R' F' r U2 R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 R2 D' R U2 R' D R2 U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "f R' F' R U2 R U2 R' U2 S'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Sune",
+            "n": "COLL S 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y' R U R' U R U' R D R' U' R D' R2",
+            "pv": "pll",
+            "iv": "RYBYYYYYGYxOOxYBxGYxR",
+            "pm": "y' R U R' U R U' R D R' U' R D' R2 y",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U R' U' R' F R F' r U R' U R U2 r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "L F' U2 F L' F' L U2 L' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "r U R' U' r' F R F' R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Sune",
+            "n": "COLL S 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U' L' U R' U' L",
+            "pv": "pll",
+            "iv": "BYGYYYYYRYxROxYOxGYxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U' r' F R' F' r",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "l F' L' F l' U' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "r U' r' F R' F' r U M",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Sune",
+            "n": "COLL S 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Sune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R U R' F' R U R' U R U2 R' F R U' R'",
+            "pv": "pll",
+            "iv": "GYOYYYYYBYxGRxYRxBYxO",
+            "pm": "y2 R U R' F' R U R' U R U2 R' F R U' R' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R U R' U r' F R F' r U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 R U R' U L' U R U' L U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "F' R U2 R' U2 R' F2 R U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / Antisune (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "Antisune",
+            "n": "COLL AS 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y R U2 R' U' R U' R'",
+            "pv": "pll",
+            "iv": "YYRYYYOYBGxYYxROxBGxY",
+            "pm": "y R U2 R' U' R U' R' y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U' R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 L' U' L U' L' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' L U2 L' U' L U' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Antisune",
+            "n": "COLL AS 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R2 D R' U R D' R' U R' U' R U' R'",
+            "pv": "pll",
+            "iv": "YYBYYYRYGOxYYxOBxGRxY",
+            "pm": "y2 R2 D R' U R D' R' U R' U' R U' R' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "y R' U' R U' R' U R' D' R U R' D R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 R2 D R' U R D' R' U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R' f' U' R U2 R' U' R U' R' f R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Antisune",
+            "n": "COLL AS 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R2 D R' U2 R D' R2 U' R U' R'",
+            "pv": "pll",
+            "iv": "YYRYYYBYGOxYYxOBxRGxY",
+            "pm": "y2 R2 D R' U2 R D' R2 U' R U' R' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U' F' R U R' U' R' F R2 U' R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 M F' r U R' U2 r' F2 r",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 f' L F L' U2 L' U2 L U2 S",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Antisune",
+            "n": "COLL AS 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R' U' R U' R2 D' R U2 R' D R2",
+            "pv": "pll",
+            "iv": "YYBYYYOYGRxYYxOGxBRxY",
+            "pm": "y2 R' U' R U' R2 D' R U2 R' D R2 y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R U2 R' U2 r' F R F' M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R' U' R U R' F R U R' U' R' F' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 R U2 R' U2 L' U R U' R' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Antisune",
+            "n": "COLL AS 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 r' F R F' r U R'",
+            "pv": "pll",
+            "iv": "YYRYYYGYBOxYYxRBxOGxY",
+            "pm": "y2 r' F R F' r U R' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U L U' R U L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 L' U R U' L U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 R' F R F' r U R' U' M",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Antisune",
+            "n": "COLL AS 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Antisune corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U' R' U2 R U' R' U2 R' D' R U R' D R",
+            "pv": "pll",
+            "iv": "YYRYYYOYGBxYYxORxBGxY",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 r' F R' F' r U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U R' F' R U2 R' U' R U' R' F R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 L U2 R' U L' U' R U' L U' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / U (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "U",
+            "n": "COLL U 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' U' R U' R' U2 R2 U R' U R U2 R'",
+            "pv": "pll",
+            "iv": "RYOYYYYYYYxYGxGBxRBxO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R U R' U R U2 R2 U' R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y R U2 R' U' R U' R' U' R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R U R' U' R U' R' U2 R U' R' U2 R U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "U",
+            "n": "COLL U 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' F R U' R' U' R U R' F' R U R' U' R' F R F' R",
+            "pv": "pll",
+            "iv": "BYBYYYYYYYxYGxGOxRRxO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' r U R' U' r' F R2 U' R' U' R U2 R' U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y' R' U' R F R2 D' R U R' D R2 U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y F U R U2 R' U R U R2 F' r U R U' r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "U",
+            "n": "COLL U 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 R2 D R' U2 R D' R' U2 R'",
+            "pv": "pll",
+            "iv": "GYOYYYYYYYxYOxBRxGBxR",
+            "pm": "y2 R2 D R' U2 R D' R' U2 R' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "L2 D L' U2 L D' L' U2 L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' U' R U2 R' U' R' D' R U2 R' D R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R' U R U R' F' R U R' U' R' F R2 U' R' U' R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "U",
+            "n": "COLL U 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "F R U' R' U R U R' U R U' R' F'",
+            "pv": "pll",
+            "iv": "OYRYYYYYYYxYRxOGxBGxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R' F2 R U2 R U2 R' F2 R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y' F U2 R' D' R U2 R' D R F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 R U2 R' U2 L' U2 R U2 R' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "U",
+            "n": "COLL U 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R2 D' R U2 R' D R U2 R",
+            "pv": "pll",
+            "iv": "OYBYYYYYYYxYGxOGxRRxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 L2 D' L U2 L' D L U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "L U' R U' L' U R' U2 L U' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 x R' U R D' R' U2 R D R' U R x'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "U",
+            "n": "COLL U 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the U corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R2 D' R U R' D R U R U' R' U' R",
+            "pv": "pll",
+            "iv": "RYRYYYYYYYxYBxGBxOGxO",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U2 R F U' R' U' R U F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' U' R U R D R' U R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R' U2 R U2 R' F' R U R' U' R' F R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / T (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "T",
+            "n": "COLL T 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U2 R' U' R U' R2 U2 R U R' U R",
+            "pv": "pll",
+            "iv": "BYBYYYYYYRxOGxGYxRYxO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R U R2 U' R2 U' R2 U2 R U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U2 R' r' F2 r U' R U' R' U' r' F r",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R U R' U R U2 R' L' U' L U' L' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "T",
+            "n": "COLL T 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' U R U2 R' L' U R U' L",
+            "pv": "pll",
+            "iv": "RYOYYYYYYGxGBxBYxOYxR",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U R U2 r' R' F R F' r",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 R' F R U R' U' R' F' R2 U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 R U' R' U2 L R U' R' U L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "T",
+            "n": "COLL T 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y R' F' r U R U' r' F",
+            "pv": "pll",
+            "iv": "GYRYYYYYYOxBBxRYxOYxG",
+            "pm": "y R' F' r U R U' r' F y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "y l' U' L U R U' r' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 R' U' R' D' R U R' D R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y l' U' L U l F' L' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "T",
+            "n": "COLL T 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 F R U R' U' R U' R' U' R U R' F'",
+            "pv": "pll",
+            "iv": "BYBYYYYYYRxOOxRYxGYxG",
+            "pm": "y2 F R U R' U' R U' R' U' R U R' F' y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R F R' U R U2 R' U R U F' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y R U2 R' F2 R U2 R' U2 R' F2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "x U R2 U L2 U' R2 U L2 U2 x'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "T",
+            "n": "COLL T 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y' r U R' U' r' F R F'",
+            "pv": "pll",
+            "iv": "OYGYYYYYYBxROxBYxGYxR",
+            "pm": "y' r U R' U' r' F R F' y",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U R D R' U' R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 x' D R U' R' D' R U R' x",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R' U R' D' R U' R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "T",
+            "n": "COLL T 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the T corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' U R2 D r' U2 r D' R2 U' R",
+            "pv": "pll",
+            "iv": "OYRYYYYYYBxBOxRYxGYxG",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R U' R2 D' r U2 r' D R2 U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y R' U' R U R2 D' R U2 R' D R2 U' R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y R U R' U' R2 D R' U2 R D' R2 U R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / L (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "L",
+            "n": "COLL L 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y' R U R' U R U' R' U R U' R' U R U2 R'",
+            "pv": "pll",
+            "iv": "BYYYYYYYRYxORxGOxBGxY",
+            "pm": "y' R U R' U R U' R' U R U' R' U R U2 R' y",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R U2 R' U' R U R' U' R U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 R' U2 R U R' U' R U R' U' R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R' U' R U' R' U2 R U' R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "L",
+            "n": "COLL L 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' U2 R' D' R U2 R' D R2",
+            "pv": "pll",
+            "iv": "BYYYYYYYBYxOGxROxRGxY",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U R' U2 L U' R U L' U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 L' U2 L' D' L U2 L' D L2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R' U2 R U R2 D' R U R' D R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "L",
+            "n": "COLL L 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y R U2 R D R' U2 R D' R2",
+            "pv": "pll",
+            "iv": "GYYYYYYYGYxBRxORxBOxY",
+            "pm": "y R U2 R D R' U2 R D' R2 y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U2 R2 D' R U' R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R' F' R U R' U' R' F R2 U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y R' U' R U2 L' U R' U' L U' R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "L",
+            "n": "COLL L 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y F R' F' r U R U' r'",
+            "pv": "pll",
+            "iv": "RYYYYYYYOYxGOxBBxGRxY",
+            "pm": "y F R' F' r U R U' r' y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 R2 D R' U R D' R' U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U R' U' R' F R U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y F l' U' L U R U' r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "L",
+            "n": "COLL L 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y2 F' r U R' U' r' F R",
+            "pv": "pll",
+            "iv": "BYYYYYYYGYxGRxOOxBRxY",
+            "pm": "y2 F' r U R' U' r' F R y2",
+            "alts": [
+              [
+                "Alternative 1",
+                "y x R' U R D' R' U' R D x'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "r U R U' r' F R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R2 D' R U' R' D R U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "L",
+            "n": "COLL L 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the L corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y r U2 R2 F R F' R U2 r'",
+            "pv": "pll",
+            "iv": "OYYYYYYYBYxBGxRGxROxY",
+            "pm": "y r U2 R2 F R F' R U2 r' y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R' U' R U R' F' R U R' U' R' F R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U' R' U' R U R' F' R U R' U' R' F R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y F R U R2 F R F' R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / Pi (6 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "Pi",
+            "n": "COLL Pi 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U2 R2 U' R2 U' R2 U2 R",
+            "pv": "pll",
+            "iv": "GYRYYYBYROxYOxYYxYGxB",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U2 R2 U R2 U R2 U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 L' U2 L2 U L2 U L2 U2 L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R' U R U2 R' U' R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Pi",
+            "n": "COLL Pi 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y F U R U' R' U R U' R2 F' R U R U' R'",
+            "pv": "pll",
+            "iv": "GYOYYYRYGOxYBxYYxYBxR",
+            "pm": "y F U R U' R' U R U' R2 F' R U R U' R' y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' F2 R U2 R U2 R' F2 U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 L' U' L U L F' L2 U' L U L' U' L U F",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R' U R' F R2 U' R' U' R U R' F' U R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Pi",
+            "n": "COLL Pi 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' U' F' R U R' U' R' F R2 U2 R' U2 R",
+            "pv": "pll",
+            "iv": "BYGYYYGYBRxYRxYYxYOxO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y F U R U' R' U R U2 R' U' R U R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y F R2 U' R2 U R2 U S R2 f'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R U R' U R U2 R2 F' r U R U' r' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Pi",
+            "n": "COLL Pi 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U R' U' R' F R2 U R' U' R U R' U' F'",
+            "pv": "pll",
+            "iv": "RYBYYYBYOGxYOxYYxYRxG",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 R' U' R U R' U2 r' F R F' M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y F' R U R' U R U' R' U' R' F R U' R U' R' U R U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R' U2 R U R' U R2 U' L' U R' U' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Pi",
+            "n": "COLL Pi 5",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U' L' U R' U L U L' U L",
+            "pv": "pll",
+            "iv": "RYOYYYRYOGxYBxYYxYBxG",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R U2 R' U R' D' R U2 R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y' R U R' U F' R U2 R' U2 R' F R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y2 L' U R U' L U' R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Pi",
+            "n": "COLL Pi 6",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the Pi corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R' F' U' F U' R U S' R' U R S",
+            "pv": "pll",
+            "iv": "BYRYYYBYORxYOxYYxYGxG",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' r U R' U R' F R F' R U' R' U R U2 r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U D' R U R' D R2 U' R' U' R2 U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R2 D' R U R' D R U R U' R' U R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "COLL / H (4 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "H",
+            "n": "COLL H 1",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the H corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U R' U R U' R' U R U2 R'",
+            "pv": "pll",
+            "iv": "BYBYYYGYGRxORxOYxYYxY",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' R U2 R' U' R U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y R U2 R' U' R U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' R' U2 R U R' U' R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "H",
+            "n": "COLL H 2",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the H corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "F R U' R' U R U2 R' U' R U R' U' F'",
+            "pv": "pll",
+            "iv": "RYOYYYBYBGxGOxRYxYYxY",
+            "alts": [
+              [
+                "Alternative 1",
+                "f R2 S' U' R2 U' R2 U R2 F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "y2 f R U R' U' R F' R U R' U' R' S'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "f R U R' U' f' R U R' U' R' F R F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "H",
+            "n": "COLL H 3",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the H corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "R U R' U R U L' U R' U' L",
+            "pv": "pll",
+            "iv": "BYOYYYGYORxGRxBYxYYxY",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' F' R U2 R U2 R' F U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U R' U R U r' F R' F' r",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R2 D' R U2 R' D R U' R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "H",
+            "n": "COLL H 4",
+            "w": "COLL: solves all four last-layer corners (orientation and permutation) in one algorithm, starting from the H corner-orientation case. The last-layer edges must already be oriented; an edge permutation (EPLL) or an AUF may be left over.",
+            "m": "y F R U R' U' R U R' U' R U R' U' F'",
+            "pv": "pll",
+            "iv": "BYGYYYBYGRxROxOYxYYxY",
+            "pm": "y F R U R' U' R U R' U' R U R' U' F' y'",
+            "alts": [
+              [
+                "Alternative 1",
+                "y F U R U' R' U R U' R' U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U F R U R' U' R U R' U' R U R' U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "y' F R U R' U' R U R' U' R U R' U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "Summer Variation (27 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "Summer Variation",
+            "n": "SV 1",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R' D' r U2 r' D R",
+            "pv": "oll",
+            "iv": "YGYYYYYYOxOxxxGxxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "L R U' R' U L' U2 R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 R U R' U2 L U' R U R' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R D R' U2 R D' R' U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 2",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R' D' R U R' D R U R U R'",
+            "pv": "oll",
+            "iv": "YGYYYYxYOxOxxxGxxYxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U R' U R' U2 R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "L' R U R' U L U R U2 L' U' L U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U R' U2 R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 3",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R D R' U R D' R' U' R'",
+            "pv": "oll",
+            "iv": "YGYYYYxYOxOxYxGxxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R L U' R' U' L' U' L U' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' U' R2 D R' U' R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "M x D L U L' D' L R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 4",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 L R U' R' U L'",
+            "pv": "oll",
+            "iv": "xGYYYYYYOYOxxxGxxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' D' r U2 r' D R2 U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 5",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U2 R' U' R' F R U R U' R' F'",
+            "pv": "oll",
+            "iv": "xGYYYYxYOYOxxxGxxYxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "L' U2 L U L' U L R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' L' U L U2 R' L' U L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 L U F2 r U2 r' U' L'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 6",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R' U' R U' R'",
+            "pv": "oll",
+            "iv": "xGYYYYxYOYOxYxGxxxxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 7",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R'",
+            "pv": "oll",
+            "iv": "xGYYYYYYOxOxxxGYxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U' U' U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "B' D' B2 R' U' B U B2 R D R U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 8",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U M' U R' U' r' F R F'",
+            "pv": "oll",
+            "iv": "xGYYYYxYOxOxxxGYxYxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 M' F' U2 F M",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U2 R' U' L' U R U' R' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U2 R' U' r' F R F' M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 9",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R' L' U R U' R' L U' R U' R'",
+            "pv": "oll",
+            "iv": "xGYYYYxYOxOxYxGYxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U' R2 F R F' U' S' R U' R' S",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 10",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R' U' R U R' U R U2 R'",
+            "pv": "oll",
+            "iv": "YGxYYYYYOxOxxxGxxxYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R' D' R U' R' D R U' R U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 11",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "M F R' F' r",
+            "pv": "oll",
+            "iv": "YGxYYYxYOxOxxxGxxYYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "L' R U R' U' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U2 R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 12",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U2 R' U F' R U2 R' U2 R' F R",
+            "pv": "oll",
+            "iv": "YGxYYYxYOxOxYxGxxxYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R2 U R' U R' U' R2 U R' U' R U' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U R' U R U2 R2 U' R2 U' R2 U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 13",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U L' R U R' U R U' R' U2 L",
+            "pv": "oll",
+            "iv": "xGxYYYYYOYOxxxGxxxYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 R2 D' R U R' D R2 U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' U' R U' R' U' R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 14",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 L R U' R2 U L' U' R",
+            "pv": "oll",
+            "iv": "xGxYYYxYOYOxxxGxxYYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 L' R U R' U' L U2 R U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 15",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U2 R' U R U' R' U R U2 R'",
+            "pv": "oll",
+            "iv": "xGxYYYxYOYOxYxGxxxYxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 16",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R D R' U2 R D' R2",
+            "pv": "oll",
+            "iv": "xGxYYYYYOxOxxxGYxxYxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 17",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R2 U2 R U R' U R",
+            "pv": "oll",
+            "iv": "xGxYYYxYOxOxxxGYxYYxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 18",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U2 R D R' U' R D' R2",
+            "pv": "oll",
+            "iv": "xGxYYYxYOxOxYxGYxxYxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 R' U R' D' R U' R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 19",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R2 F' r U R U' r' F",
+            "pv": "oll",
+            "iv": "YGxYYYYYOxOYxxGxxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U L' U' L' U R' U' L U L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' F' R U2 R' U2 R' F R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R U2 R' U' R' F' R U2 R U2 R' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 20",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R' U' R U R' U' R U' R'",
+            "pv": "oll",
+            "iv": "YGxYYYxYOxOYxxGxxYxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 21",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R2 U' R2 U' R2 U2 R",
+            "pv": "oll",
+            "iv": "YGxYYYxYOxOYYxGxxxxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 22",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R2 U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "xGxYYYYYOYOYxxGxxxxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 23",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R' U' R U' R2 U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "xGxYYYxYOYOYxxGxxYxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 R' U R U2 R2 U2 R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 24",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R' U R' U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "xGxYYYxYOYOYYxGxxxxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 25",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U R D' R U' R' D R U R",
+            "pv": "oll",
+            "iv": "xGxYYYYYOxOYxxGYxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U2 R' U R U' R' U R U' R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U' R' U' R U R' U' R U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U' r' F R2 F' r U R' U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 26",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U' R U R D R' U R D' R2",
+            "pv": "oll",
+            "iv": "xGxYYYxYOxOYxxGYxYxxW"
+          },
+          {
+            "g": "Summer Variation",
+            "n": "SV 27",
+            "w": "Summer Variation (SV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R' U L U' R2 U R' L'",
+            "pv": "oll",
+            "iv": "xGxYYYxYOxOYYxGYxxxxW",
+            "alts": [
+              [
+                "Alternative 1",
+                "R U R' U' R U2 R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R U R' U2 R' U' R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "Winter Variation (27 Cases)",
+        [],
+        "x",
+        [
+          {
+            "g": "Winter Variation",
+            "n": "WV 1",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U L' U2 R U R' U2 L",
+            "pv": "oll",
+            "iv": "YYYYYGYYGxxxxxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "L' U2 R U2 R' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "f' L U L' U' L' f",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R' D' R U R' D R U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 2",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U' R'",
+            "pv": "oll",
+            "iv": "YYxYYGYYGxxxxxWxxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U l F' l'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 3",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R' F R U R U' R' F'",
+            "pv": "oll",
+            "iv": "YYxYYGYYGxxYxxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U' L U' R U L' U R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U F R' F' r U R U' r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U' R2 U R2 U' R' U2 R U2 R' U2 R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 4",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R2 D R' U' R D' R2",
+            "pv": "oll",
+            "iv": "xYYYYGYYGYxxxxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R' D' R U' R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 R U' R' L' U2 R U R' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U R' U' R U' R2 U2 R U R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 5",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U' R' U R' U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "xYYYYGYYGxxxxxWYxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y' U2 S R2 F R F' R S'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U2 R U2 R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U R' U' R U R D R' U2 R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 6",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R U' R' U2 R U' R' U2 R U R'",
+            "pv": "oll",
+            "iv": "YYYYYGxYGxxxxxWxxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U' R' D' R U2 R' D R2 U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U' R2 D R' U2 R D' R' U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 7",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U R' U' R U' R'",
+            "pv": "oll",
+            "iv": "YYYYYGxYGxxxYxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U' R U R U' R' U' R' U R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 8",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R U' R' U R U2 R'",
+            "pv": "oll",
+            "iv": "xYYYYGxYGYxxxxWxxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U L' U R' U' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 9",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 F' R U2 R' U2 R' F R",
+            "pv": "oll",
+            "iv": "xYYYYGxYGYxxYxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 U2 r B2 U R' U' r' F R F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 L' R U R' U' R U R' U' L U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 F2 R U2 R' U2 R' F2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 10",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U R2 U' R2 U' R2 U2 R",
+            "pv": "oll",
+            "iv": "xYYYYGxYGxxxxxWYxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' U2 R U R' U R2 U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "R' F R2 U R' U' R U R' U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 F2 L' U L U L' U' L F2",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 11",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R' U' R2 U' R2 U2 R",
+            "pv": "oll",
+            "iv": "xYYYYGxYGxxxYxWYxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U R U' R' L' U' L U' L' U2 L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U' R U2 R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U R' U' R U R' U2 R' F R U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 12",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "Lw' U2 Lw F2 U L' U L",
+            "pv": "oll",
+            "iv": "YYxYYGxYGxxxxxWxxYYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' F2 R F2 U L' U L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R2 U' R' D' R U R' D R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R' U' l' U' L U R U' r' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 13",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R U2 R2 U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "YYxYYGxYGxxxYxWxxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "R' F R F' R' U' F' U F R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R D R' U2 R D' R' U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R2 D R' U' R D' R2 U R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 14",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R2 D R' U2 R D' R2",
+            "pv": "oll",
+            "iv": "YYxYYGxYGxxYxxWxxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "M' U2 R' F R F' R U2 r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 L' U R U' L U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R' U2 R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 15",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "L' U R U' R' L",
+            "pv": "oll",
+            "iv": "YYxYYGxYGxxYYxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "r' F R F' M'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "L' U R U' M' x'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "R' U R U2 R U2 R' U R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 16",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R' D' R U R' D R2 U2 R'",
+            "pv": "oll",
+            "iv": "xYxYYGYYGYxxxxWxxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U' R' U' R' F R U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U' R2 D' R U2 R' D R U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 L' R U R' U' L R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 17",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R' F' R U2 R U2 R' F",
+            "pv": "oll",
+            "iv": "xYxYYGYYGxxxxxWYxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "y2 U L U' F l' U' r' F R F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' l' U' L U l F' L' F",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U L' U2 R U' R' U2 L U R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 18",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R U2 R'",
+            "pv": "oll",
+            "iv": "xYxYYGYYGYxYxxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 l F2 l'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 19",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R' F2 R2 U' R' U' R U R' F2",
+            "pv": "oll",
+            "iv": "xYxYYGYYGxxYxxWYxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U L' U2 R U' R' U' R U' R' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 L' U R U' R' L U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R D' R U2 R' D R U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 20",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U' R' U' R U R' U R U2 R'",
+            "pv": "oll",
+            "iv": "xYxYYGxYGYxxxxWxxYYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U' R' U R U' R' U' R' F R U R U' R' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U L' U2 L R U R' U L' U L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U R' U' R U R2 U' R2 U' R2 U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 21",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U' R2 U2 R U R' U R",
+            "pv": "oll",
+            "iv": "xYxYYGxYGYxYxxWxxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U' R D R' U' R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 22",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U R D R' U2 R D' R2",
+            "pv": "oll",
+            "iv": "xYxYYGxYGYxxYxWxxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U R2 D R' U R D' R' U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' F R' F' r U R U' r'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 R U2 R' U R' U' R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 23",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "R2 U R' U R' U' R U R U2 R2",
+            "pv": "oll",
+            "iv": "xYxYYGxYGYxYYxWxxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U2 R D' R U2 R' D R U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U F' L U2 L2 U' L2 U' L' U F",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U2 R' D' R U' R' D R2 U' R2 U' R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 24",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R U' R' U R U' R' U R U2 R'",
+            "pv": "oll",
+            "iv": "xYxYYGxYGxxxxxWYxYYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U R U' R' U' F' r U R' U' r' F R",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U R' U' R U R' U' R U R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 25",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U2 R U2 R2 U2 R U R' U R",
+            "pv": "oll",
+            "iv": "xYxYYGxYGxxYxxWYxYxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U2 R U2 R' U R U R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U2 R U' R' U R U' R D R' U' R D' R2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R' U' R' U2 R2 U R2 U R2 U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 26",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U' R2 U' R U' R' U2 R",
+            "pv": "oll",
+            "iv": "xYxYYGxYGxxxYxWYxxYOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U R U R' U F2 L' U L U' L' U' L F2",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R' D' R U' R' D R2 U' r' l' U R U' R' L",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R' U R U2 R' U' R U' R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ]
+            ]
+          },
+          {
+            "g": "Winter Variation",
+            "n": "WV 27",
+            "w": "Winter Variation (WV): solves the last F2L pair and orients the whole last layer in one algorithm, leaving only the last-layer permutation.",
+            "m": "U R U R' U' R U R' U' R U' R'",
+            "pv": "oll",
+            "iv": "xYxYYGxYGxxYYxWYxxxOO",
+            "alts": [
+              [
+                "Alternative 1",
+                "U R U' R' F R U R' U' R U R' U' R U R' U' F'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 2",
+                "U R U' R' U' R U R' U R U' R' U R U2 R'",
+                "Alternative algorithm from SpeedCubeDB."
+              ],
+              [
+                "Alternative 3",
+                "U R U' R' U R' U' R U' R' U R U' R' U2 R",
+                "Alternative algorithm from SpeedCubeDB."
               ]
             ]
           }
@@ -23403,6 +26725,7 @@ function norm0(kind, it) {
       html: paren(it.m),
       plain: it.m,
       pv: it.pv,
+      iv: it.iv,
       pm: it.pm,
       hd: it.hd,
       cf: it.cf
@@ -24139,6 +27462,8 @@ function alsToggle(open) {
   b.textContent = 'Algorithm settings ' + (on ? '▴' : '▾');
 }
 
+const alStatic = () => document.body.classList.contains('tra3') && !matchMedia('(max-width:720px)').matches;
+
 function alsPos() {
   const al = $('al'),
     w = $('alsw');
@@ -24147,7 +27472,7 @@ function alsPos() {
     pnh = al.querySelector('.pnh');
   let top = 0,
     line = 0; // top: sticky offset below any fixed bar; line: the same place in viewport coordinates
-  if (!document.body.classList.contains('tra3')) {
+  if (!alStatic()) {
     top = pnh.offsetHeight;
     line = al.getBoundingClientRect().top + top;
   } else if (hd && getComputedStyle(hd).position === 'sticky') {
@@ -24165,7 +27490,7 @@ function alsPos() {
 // and put it back at the same spot.
 function algAnchor() {
   const al = $('al');
-  if (!al.scrollTop || document.body.classList.contains('tra3')) return null;
+  if (!al.scrollTop || alStatic()) return null;
   const top = al.getBoundingClientRect().top + al.querySelector('.pnh').offsetHeight;
   for (const b of $('alc').querySelectorAll('.al [data-su]')) {
     const r = b.closest('.al').getBoundingClientRect();
@@ -24915,33 +28240,7 @@ R[9] = () =>
 R[10] = () =>
   lab('Theme') +
   '<div class="thg">' +
-  [
-    [
-      'auto',
-      'System',
-      'linear-gradient(90deg,#f6f6f4 50%,#151719 50%)',
-      '#fff',
-      '#2f6f73',
-      '#8a8f96'
-    ],
-    ['light', 'Light', '#f6f6f4', '#fff', '#2f6f73', '#1d2125'],
-    ['dark', 'Dark', '#151719', '#1e2124', '#6fb3b6', '#e6e7e8'],
-    ['midnight', 'Midnight', '#0b1020', '#131a2e', '#7aa2f7', '#e3e8f5'],
-    ['slate', 'Slate', '#e9edf1', '#f7f9fb', '#3b6ea5', '#1f2933'],
-    ['sepia', 'Sepia', '#f3ead8', '#fbf5e8', '#8a5a2b', '#3a2f22'],
-    ['forest', 'Forest', '#111a15', '#18241d', '#6fbf8e', '#e2eee6'],
-    ['ocean', 'Ocean', '#0a1a24', '#10242f', '#4cc3d9', '#dff0f5'],
-    ['rose', 'Rose', '#fbeff1', '#fff8f9', '#c2456b', '#3a2328'],
-    ['amoled', 'AMOLED', '#000', '#0c0c0c', '#5fd0a0', '#ededed'],
-    ['sunset', 'Sunset', '#1a1020', '#241730', '#ff8a5b', '#f3e8f7']
-  ].map(([
-    id,
-    n,
-    bg,
-    sf,
-    ac,
-    tx
-  ]) => `<button class="thb${cfg.theme===id?' on':''}" data-th="${id}" style="background:${bg};color:${tx}"><i style="background:${ac}"></i><b style="background:${sf}"></b>${n}</button>`).join('') +
+  THEMES.map((t) => `<button class="thb${cfg.theme===t.id?' on':''}" data-th="${t.id}" title="${t.n}" style="background:${t.bg};color:${t.tx}"><i style="background:${t.ac}"></i><b style="background:${t.sf}"></b><svg class="mi-ic thi" viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg>${t.n}</button>`).join('') +
   '</div>' +
   lab('Background Image') +
   `<input type="file" accept="image/*" id="bgf" class="s">` +
@@ -25057,14 +28356,16 @@ function renderAll() {
       dfHtml();
 }
 
-$('sfs').onclick = () => {
-  const f = $('ov').classList.toggle('full');
+const setSFull = (f) => {
+  if ($('ov').classList.contains('full') === f) return;
+  $('ov').classList.toggle('full', f);
   $('sfs').textContent = f ? 'Exit Full Screen' : 'Full Screen';
   if (f) {
     getSORD().forEach((i) => sOpen.add(i));
     renderAll();
   } else menu();
 };
+$('sfs').onclick = () => setSFull(!$('ov').classList.contains('full'));
 $('se').onclick = () => {
   const o = $('ov');
   if (o.classList.contains('open')) o.classList.remove('open');
@@ -25078,10 +28379,18 @@ addEventListener('keydown', (e) => {
 });
 $('bk').onclick = menu;
 $('cx').onclick = () => $('ov').classList.remove('open');
-const pvSet = (o) => {
+const pvSet = (o, keep) => {
+  o = !!o;
   $('pvc').hidden = !o;
+  document.body.classList.toggle('pvon', o);
   $('pt').querySelector('.bt').textContent = 'Cube preview ' + (o ? '▾' : '▸');
   $('pvb').classList.toggle('on', o);
+  $('nbPv').classList.toggle('on', o);
+  if (!keep && !!cfg.pvp !== o) {
+    cfg.pvp = o;
+    save();
+  }
+  if (o) setTimeout(pvFit, 0);
 };
 $('pt').onclick = () => {
   if (isRun()) return;
@@ -25406,20 +28715,7 @@ addEventListener('keydown', (e) => {
 
 // ---- nav & theme
 $('th').onclick = () => {
-  const T = [
-    'auto',
-    'light',
-    'dark',
-    'midnight',
-    'slate',
-    'sepia',
-    'forest',
-    'ocean',
-    'rose',
-    'amoled',
-    'sunset'
-  ];
-  cfg.theme = T[(T.indexOf(cfg.theme) + 1) % T.length];
+  thNext();
   save();
   applyLook();
   if (cur === 10) sec(10);
@@ -25448,6 +28744,7 @@ function applyLook() {
     ].filter(Boolean).join(' ') ||
       'none';
   r.style.setProperty('--dim', (cfg.dim || 0) / 100);
+  r.style.setProperty('--vig', (cfg.vig || 0) / 100);
   r.classList.toggle('rr', cfg.rad >= 0);
   if (cfg.rad >= 0) r.style.setProperty('--rad', cfg.rad + 'px');
   if (cfg.acc) {
@@ -25464,6 +28761,7 @@ function applyLook() {
   tcv ? r.style.setProperty('--mu', tcv) : r.style.removeProperty('--mu');
   FF[cfg.ff] ? r.style.setProperty('--ff', FF[cfg.ff]) : r.style.removeProperty('--ff');
   r.classList.toggle('ff', !!FF[cfg.ff]);
+  thSync();
 }
 
 function szApply(p) {
@@ -25530,10 +28828,14 @@ document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-cl]');
   if (c) $(c.dataset.cl).classList.remove('open');
 });
-$('ab').onclick = () => $('al').classList.toggle('open');
+$('ab').onclick = () => {
+  document.body.classList.remove('trso');
+  $('al').classList.toggle('open');
+};
 let aPre = null;
-$('afs').onclick = () => {
-  const f = $('al').classList.toggle('full');
+const setAFull = (f) => {
+  if ($('al').classList.contains('full') === f) return;
+  $('al').classList.toggle('full', f);
   $('afs').textContent = f ? 'Exit Full Screen' : 'Full Screen';
   if (f) {
     $('alc').querySelectorAll('details[data-k]').forEach((d) =>
@@ -25556,7 +28858,17 @@ $('afs').onclick = () => {
   aSkip = true;
   da();
 };
+$('afs').onclick = () => setAFull(!$('al').classList.contains('full'));
 $('afs2').onclick = () => $('se').onclick();
+
+// Phones: Settings and Algorithms always open in the expanded full-screen view and leave it again when closed
+// (there is no Full Screen button there). Watching the class covers every way the panels open or close.
+const mobFull = () => {
+  if (!matchMedia('(max-width:720px)').matches) return;
+  setSFull($('ov').classList.contains('open'));
+  setAFull($('al').classList.contains('open'));
+};
+['ov', 'al'].forEach((id) => new MutationObserver(mobFull).observe($(id), { attributes: true, attributeFilter: ['class'] }));
 
 function memoCyc() {
   const S = SM,
@@ -25984,9 +29296,19 @@ const cfPv = (x) => {
     ? `<div class="pvn" title="Cube before the algorithm${cfg.cfrs?' (real scramble)':' (grey = pieces this case ignores)'}">${cfHtml(St,x.cf)}</div>`
     : '';
 };
+// Exact last-layer picture (21 colours: top 3x3 row by row, then back, front, left, right side stickers; x = grey).
+// Used for COLL / Summer / Winter so the image matches the reference database; 'Real scramble' falls back to the computed state.
+const ivHtml = (iv) => LLC.map((c) => {
+  const r = c[6], q = c[7],
+    k = r >= 1 && r <= 3 && q >= 1 && q <= 3 ? (r - 1) * 3 + q - 1 : r === 0 ? 9 + q - 1 : r === 4 ? 12 + q - 1 : q === 0 ? 15 + r - 1 : 18 + r - 1,
+    v = iv[k];
+  return `<i class="${c[8]?'pe':''}" style="grid-area:${r+1}/${q+1};background:${v==='x'?'#8b9096':COL[v]}"></i>`;
+}).join('');
 const pvH = (x) => {
   if (x.cf && CFREL[x.cf]) return cfg.pvw === false ? '' : cfPv(x);
   if (!x.pv || cfg.pvw === false) return '';
+  if (x.iv && x.iv.length === 21 && !cfg.rs)
+    return `<div class="pvw" title="${x.pv==='oll'?'Last layer before the algorithm (yellow = oriented)':'Last layer before the algorithm'}">${ivHtml(x.iv)}</div>`;
   const St = llState(x.plain, x.edited ? null : x.pm);
   return St
     ? `<div class="pvw" title="${x.pv==='oll'?'Last layer before the algorithm (yellow = oriented)':'Last layer before the algorithm'}">${llHtml(St,x.pv,cfg.rs?'':x.hd)}</div>`
@@ -26972,7 +30294,7 @@ function lockScroll() {
 lockScroll();
 
 // ===== Copy common settings to the other mode (one-time, confirmed) =====
-const COMMON = ['theme', 'bl', 'op', 'acc', 'rad', 'tc', 'dim', 'bri', 'ff', 'key', 'hms', 'len']; // Appearance, timer key / hold time, scramble length. Never: top, front, view, bord, buffers, schemes, memo rules
+const COMMON = ['theme', 'bl', 'op', 'acc', 'rad', 'tc', 'dim', 'bri', 'vig', 'ff', 'key', 'hms', 'len']; // Appearance, timer key / hold time, scramble length. Never: top, front, view, bord, buffers, schemes, memo rules
 let dfS = 0,
   dfT = 0,
   dfM = '';
@@ -26995,7 +30317,7 @@ function dfReset() {
   cfg = fix3(Object.assign({}, JSON.parse(JSON.stringify(DEF))));
   cfg.bg = '';
   Object.assign(cfg, keep);
-  if (!MODES[cfg.mode]) cfg.mode = 'wca';
+  if (!MODES[cfg.mode]) cfg.mode = 'rnd';
   save();
   applyLook();
   tmUI();
@@ -27113,7 +30435,8 @@ document.addEventListener('click', (e) => {
 const apLbl = {
   rad: () => 'Corner Radius: ' + (cfg.rad < 0 ? 'theme default' : cfg.rad + 'px'),
   dim: () => 'Background Dimming: ' + cfg.dim + '%',
-  bri: () => 'Background Brightness: ' + cfg.bri + '%'
+  bri: () => 'Background Brightness: ' + cfg.bri + '%',
+  vig: () => 'Vignette: ' + cfg.vig + '%'
 };
 const apSeg = (k, o) => `<span class="seg">${o.map(([v,n])=>`<button data-apb="${k}|${v}" class="${cfg[k]===v?'on':''}">${n}</button>`).join('')}</span>`;
 {
@@ -27133,6 +30456,8 @@ const apSeg = (k, o) => `<span class="seg">${o.map(([v,n])=>`<button data-apb="$
     `<input type="range" min="0" max="80" value="${cfg.dim}" data-ap="dim" style="width:100%">` +
     lab(apLbl.bri()) +
     `<input type="range" min="40" max="140" value="${cfg.bri}" data-ap="bri" style="width:100%">` +
+    lab(apLbl.vig()) +
+    `<input type="range" min="0" max="100" value="${cfg.vig||0}" data-ap="vig" style="width:100%">` +
     '<div style="margin-top:14px"><button class="b" data-apr="all">Reset appearance options</button></div>';
 }
 $('sd').addEventListener('input', (e) => {
@@ -27155,9 +30480,10 @@ $('sd').addEventListener('click', (e) => {
     if (k === 'all') {
       cfg.acc = '';
       cfg.rad = -1;
-      cfg.tc = 'n';
+      cfg.tc = 'h';
       cfg.dim = 0;
       cfg.bri = 100;
+      cfg.vig = 0;
       cfg.ff = 's';
     } else cfg[k] = k === 'acc' ? '' : -1;
   }
@@ -27168,15 +30494,18 @@ $('sd').addEventListener('click', (e) => {
 
 // ===== Mobile: the whole screen is the timer pad (uses the same hold time, cfg.hms, as the keyboard) =====
 const mobile = () =>
-  matchMedia('(max-width:720px)').matches &&
+  TOUCHUI() &&
   !document.body.classList.contains('onhome') &&
   !!MODE &&
   !TRM();
-const PAD_X = 'button,input,textarea,select,a,label,summary,.x,.ov,.ap,.an,.fp,#shm,#mo,#lgd,.pn,[role="button"]';
+const PAD_X = 'button,input,textarea,select,a,label,summary,.x,.ov,.ap,.an,.fp,#shm,#iem,#cfm,#snm,.cpop,#mo,#lgd,#tpt,#tpl,#nb,#t3st,#tbst,#trsh,.pn,[role="button"]',
+  tpMouse = (e) =>
+    document.body.classList.contains('tp') && e.pointerType === 'mouse' &&
+    (isRun() || !!(e.target.closest && e.target.closest('#tmz')));
 let padId = null,
   padStop = null;
 const padOK = (e) =>
-  mobile() &&
+  (mobile() || tpMouse(e)) &&
   e.isPrimary !== false &&
   !(e.pointerType === 'mouse' && e.button > 0) &&
   !isShOpen() &&
@@ -27243,9 +30572,19 @@ $('lgb').onclick = () => {
   document.body.classList.add('lgo');
   dl();
 };
-$('lgx').onclick = () => document.body.classList.remove('lgo');
+$('lgx').onclick = () => {
+  document.body.classList.remove('lgo');
+  if (document.body.classList.contains('tp')) lgSet(false);
+};
+// trainers (phone): Session drawer + Algorithms sheet are opened from the header
+$('trs').onclick = () => {
+  if (TT.st === 'run') return;
+  $('al').classList.remove('open');
+  document.body.classList.add('trso');
+};
+$('trsx').onclick = () => document.body.classList.remove('trso');
 addEventListener('resize', () => {
-  if (!matchMedia('(max-width:720px)').matches) document.body.classList.remove('lgo');
+  if (!TOUCHUI()) document.body.classList.remove('lgo', 'trso');
 });
 
 // ===== Algorithm trainers: 3×3 (MODE 'a3') and 3BLD (MODE 'abld') =====
@@ -27346,6 +30685,8 @@ function ttStart() {
   $(p + 'go').textContent = 'Stop';
   document.body.classList.add('trrun');
   ['ov', 'an'].forEach((i) => $(i).classList.remove('open'));
+  document.body.classList.remove('trso');
+  if (matchMedia('(max-width:720px)').matches) $('al').classList.remove('open');
   try {
     shClose();
   } catch (e) {}
@@ -27445,7 +30786,7 @@ addEventListener('blur', () => {
 });
 // touch: the whole screen is the pad (outside controls), like 3×3 / 3BLD
 const tpad = () =>
-  TRM() && matchMedia('(max-width:720px)').matches && !document.body.classList.contains('onhome');
+  TRM() && TOUCHUI() && !document.body.classList.contains('onhome');
 
 function tpDown(e) {
   if (!tpad() || e.isPrimary === false || (e.pointerType === 'mouse' && e.button > 0) || isShOpen())
@@ -27453,7 +30794,8 @@ function tpDown(e) {
   if (TT.st === 'run') {
     e.preventDefault();
     TT.sid = e.pointerId;
-    ttStop();
+    // the Stop button always ends the run; a tap anywhere else keeps non-stop going (next letter starts)
+    ttStop(!!(e.target.closest && e.target.closest('#t3go,#tbgo')));
     return;
   }
   if (e.target.closest && e.target.closest(PAD_X)) return;
@@ -27480,6 +30822,17 @@ function tpUp(e) {
   }
 }
 
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!TRM()) return;
+    if (TT.st !== 'run' && performance.now() >= TT.guard) return;
+    if (e.target.closest && e.target.closest('#t3go,#tbgo')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  },
+  true
+);
 document.addEventListener('pointerdown', tpDown);
 document.addEventListener('pointerup', tpUp);
 document.addEventListener('pointercancel', tpUp);
@@ -27488,7 +30841,7 @@ document.addEventListener('contextmenu', (e) => {
 });
 
 // ---------------- 3×3 trainer ----------------
-const T3 = { cur: null, pool: [], ses: [], rev: 0, cs: 0 }; // rev: algorithm revealed, cs: case picture shown
+const T3 = { cur: null, pool: [], ses: [], rev: 0, cs: 0, seen: null }; // rev: algorithm revealed, cs: case picture shown
 const t3Key = (m, sn, it) => {
   const f = it.sl ? F2S() : 0;
   return m + '|' + sn + '|' + it.n + (f > 0 ? '@' + f : '');
@@ -27541,6 +30894,13 @@ function t3Pool() {
   return out;
 }
 
+// Setup for the trainer: the reverse of the algorithm WITHOUT cube rotations (same rule as the library's Setup line).
+// Falls back to the plain inverse only if no rotationless setup can be built.
+function t3Setup(toks) {
+  const s = setupAlg(toks.join(' '));
+  return s ? s.split(/\s+/).filter(Boolean) : isInv(toks);
+}
+
 function t3Pick(p, prev) {
   let name,
     g,
@@ -27561,7 +30921,7 @@ function t3Pick(p, prev) {
     plain = r.plain;
   }
   if (prev && prev.k === p.k && prev.plain === plain) return prev; // same case: keep its scrambles
-  return { k: p.k, name, g, plain, r, p, ss: isInv(t3Tok(plain)).join(' '), rs: null };
+  return { k: p.k, name, g, plain, r, p, ss: t3Setup(t3Tok(plain)).join(' '), rs: null };
 }
 
 // Setup scramble = inverse of the main algorithm (never changed). The Random scramble is generated only when it is
@@ -27867,14 +31227,15 @@ function t3Rand(c, mainT) {
   }, []);
   const z = ST.map((s) => s.f),
     want = raw.join(''),
-    old = isInv(mainT).join(' '),
+    old = t3Setup(mainT).join(' '),
     end = performance.now() + 400;
   for (let at = 0; at < 30 && performance.now() < end; at++) {
     const body = ksScramble(Sn, end);
     if (!body || body.length < 5 || body.length > 26) continue;
-    const full = body.concat(rot);
+    // no cube rotations in the scramble: it builds the case in the normal orientation (like the rotationless Setup)
+    const full = body;
     // it must build exactly this case, and must not be the Setup scramble
-    if (full.join(' ') === old || anRun(z, full).join('') !== want) continue;
+    if (full.join(' ') === old || anRun(z, full).join('') !== Sn.join('')) continue;
     return full;
   }
   return null;
@@ -27900,9 +31261,9 @@ function t3Scr(c) {
     const t = t3Tok(a);
     if (t.length && t.join(' ') !== main.join(' ') && raw(t) === base) ok.push(t);
   });
-  if (ok.length) return isInv(rnd(ok)).join(' ');
+  if (ok.length) return t3Setup(rnd(ok)).join(' ');
   const q = [rnd([...'URFDLB']) + rnd(['', '2', "'"])];
-  return q.concat(isInv(q), isInv(main)).join(' ');
+  return q.concat(isInv(q), t3Setup(main)).join(' ');
 }
 
 function t3Next() {
@@ -27913,13 +31274,27 @@ function t3Next() {
     return;
   }
   let p;
-  for (let i = 0; i < 10; i++) {
-    p = rnd(P);
-    if (P.length < 2 || !T3.cur || p.k !== T3.cur.k) break;
+  if (cfg.t3o === 'b') {
+    // balanced: no case comes back until every other selected case has been shown
+    const seen = T3.seen || (T3.seen = new Set()),
+      keys = new Set(P.map((x) => x.k));
+    [...seen].forEach((k) => keys.has(k) || seen.delete(k));
+    let C = P.filter((x) => !seen.has(x.k));
+    if (!C.length) {
+      seen.clear();
+      C = P.length > 1 && T3.cur ? P.filter((x) => x.k !== T3.cur.k) : P;
+    }
+    p = rnd(C);
+    seen.add(p.k);
+  } else {
+    for (let i = 0; i < 10; i++) {
+      p = rnd(P);
+      if (P.length < 2 || !T3.cur || p.k !== T3.cur.k) break;
+    }
   }
   T3.cur = t3Pick(p);
-  T3.rev = 0;
-  T3.cs = 0;
+  T3.rev = cfg.t3aa ? 1 : 0; // "from start" options decide how a new case opens
+  T3.cs = cfg.t3ac ? 1 : 0;
 }
 
 function t3Chips() {
@@ -27947,21 +31322,26 @@ function t3CaseHtml() {
     const none = !t3Sel().length;
     return `<div class="trempty">${none?'Pick at least one algorithm set above.':cfg.t3m==='l'?'None of the selected algorithms is marked <b>Learning</b> yet. Tap the status box next to an algorithm below to mark it (white → yellow = Learning → green = Finished), or switch to <b>All</b>.':'The selected sets have no algorithms.'}</div>`;
   }
-  const pv = c.r && T3.cs ? pvH(c.r) : '';
-  return `${pv}<div class="trnm"><b>${esc(c.name)}</b>${c.g?`<span class="tag">${esc(c.g)}</span>`:''}</div><div class="mu">${cfg.t3sc==='s'?'Setup scramble':'Random scramble'}: scramble the cube, then solve this case.</div><div class="trscr">${esc(t3Show(c))}</div>${T3.rev?`<code>${paren(c.plain)}</code>`:''}`;
+  // The picture and the algorithm always take their place on the screen; until the person asks for them
+  // they are only invisible, so showing or hiding them never moves anything else.
+  const pv0 = c.r ? pvH(c.r) : '',
+    pv = pv0 && !T3.cs ? `<div class="trqw" aria-hidden="true"><div class="trhid">${pv0}</div><span class="trq">?</span></div>` : pv0;
+  return `${pv}<div class="trnm"><b>${esc(c.name)}</b>${c.g?`<span class="tag">${esc(c.g)}</span>`:''}</div><div class="mu">${cfg.t3sc==='s'?'Setup scramble':'Random scramble'}: scramble the cube, then solve this case.</div><div class="trscr">${esc(t3Show(c))}</div><code${T3.rev?'':' class="trqc" aria-hidden="true"'}>${paren(c.plain)}</code>`;
 }
 
 function t3Stats() {
   const S = T3.ses,
     D = TS.get('trt');
-  let h = `<div class="trt"><b>Session</b><span class="mu">${S.length?`${S.length} solve${S.length===1?'':'s'} · mean ${f2(trAvg(S.map(x=>x.t)))} · best ${f2(Math.min(...S.map(x=>x.t)))}`:'No solves yet'}</span></div>`;
+  const OKS = S.filter((x) => !x.dnf),
+    nDnf = S.length - OKS.length;
+  let h = `<div class="trt"><b>Session</b><span class="mu">${S.length?`${S.length} solve${S.length===1?'':'s'}${nDnf?` · ${nDnf} DNF`:''}${OKS.length?` · mean ${f2(trAvg(OKS.map(x=>x.t)))} · best ${f2(Math.min(...OKS.map(x=>x.t)))}`:''}`:'No solves yet'}</span></div>`;
   if (S.length)
     h +=
-      '<div class="tbl"><table><thead><tr><th>#</th><th>Case</th><th>Time</th></tr></thead><tbody>' +
+      '<div class="tbl"><table><thead><tr><th>#</th><th>Case</th><th>Time</th><th>Result</th></tr></thead><tbody>' +
         S.slice(-5)
           .map((x, i, a) => [S.length - a.length + i + 1, x])
           .reverse()
-          .map(([n, x]) => `<tr><td>${n}</td><td>${esc(x.n)}</td><td>${f2(x.t)}</td></tr>`)
+          .map(([n, x]) => `<tr><td>${n}</td><td>${esc(x.n)}</td><td>${f2(x.t)}</td><td><button class="b trdn ${x.dnf?'rno':'rok'}" data-t3dn="${n-1}" title="Click to switch: Success, DNF">${x.dnf?'DNF':'Success'}</button></td></tr>`)
           .join('') +
         '</tbody></table></div>';
   const nm = {};
@@ -28000,6 +31380,10 @@ function t3Render() {
     l,
     t
   ]) => `<button class="trop${(cfg.t3sc==='s'?'s':'r')===v?' on':''}" data-t3s="${v}" title="${t}" aria-pressed="${(cfg.t3sc==='s'?'s':'r')===v}">${l}</button>`).join('');
+  $('t3od').innerHTML = [['r', 'Random'], ['b', 'Balanced']].map(([
+    v,
+    l
+  ]) => `<button class="trop${(cfg.t3o==='b'?'b':'r')===v?' on':''}" data-t3o="${v}" aria-pressed="${(cfg.t3o==='b'?'b':'r')===v}">${l}</button>`).join('');
   if (TT.st === 'idle' || !T3.cur) {
     const P = T3.pool = t3Pool(),
       keep = T3.cur && P.find((p) => p.k === T3.cur.k);
@@ -28013,6 +31397,10 @@ function t3Render() {
   $('t3pk').textContent = T3.cs ? 'Hide the Case' : 'Show the Case';
   $('t3pk').disabled = !T3.cur;
   $('t3rv').textContent = T3.rev ? 'Hide algorithm' : 'Show algorithm';
+  $('t3ac').textContent = 'Case from start: ' + (cfg.t3ac ? 'On' : 'Off');
+  $('t3ac').classList.toggle('on', !!cfg.t3ac);
+  $('t3aa').textContent = 'Algorithm from start: ' + (cfg.t3aa ? 'On' : 'Off');
+  $('t3aa').classList.toggle('on', !!cfg.t3aa);
   $('t3rv').disabled = !T3.cur;
   $('t3sk').disabled = !T3.cur;
   $('t3ht').textContent = `Hold ${keyLbl()} until the timer turns green, then release to start · press any key to stop (touch: hold the screen)`;
@@ -28053,6 +31441,14 @@ $('tr3').addEventListener('click', (e) => {
     trOpenSet(+d.trs);
     return;
   }
+  if (b.id === 't3ac' || b.id === 't3aa') {
+    const k = b.id === 't3ac' ? 't3ac' : 't3aa';
+    cfg[k] = !cfg[k];
+    if (cfg[k]) k === 't3ac' ? (T3.cs = 1) : (T3.rev = 1); // turning it on also opens the case that is on screen
+    save();
+    t3Render();
+    return;
+  }
   if (d.t3 !== undefined) {
     const s = new Set(t3Sel());
     s.has(d.t3) ? s.delete(d.t3) : s.add(d.t3);
@@ -28067,12 +31463,39 @@ $('tr3').addEventListener('click', (e) => {
     t3Render();
     return;
   }
+  if (d.t3o !== undefined) {
+    cfg.t3o = d.t3o === 'b' ? 'b' : 'r';
+    T3.seen = new Set(cfg.t3o === 'b' && T3.cur ? [T3.cur.k] : []); // the case on screen counts as already shown
+    save();
+    t3Render();
+    return;
+  }
   if (d.t3m !== undefined) {
     cfg.t3m = d.t3m === 'l' ? 'l' : 'a';
     save();
     t3Render();
     return;
   } // current case stays unless it is no longer in the pool
+  if (d.t3dn !== undefined) {
+    const x = T3.ses[+d.t3dn];
+    if (!x) return;
+    x.dnf = !x.dnf;
+    // a DNF is not a valid time: take it out of (or put it back into) the per-case history
+    const D = TS.get('trt'),
+      a = (D[x.k] = D[x.k] || []),
+      rt = Math.round(x.t);
+    if (x.dnf) {
+      const i = a.lastIndexOf(rt);
+      if (i > -1) a.splice(i, 1);
+      if (!a.length) delete D[x.k];
+    } else {
+      a.push(rt);
+      if (a.length > 30) a.shift();
+    }
+    TS.set('trt', D);
+    $('t3st').innerHTML = t3Stats();
+    return;
+  }
   if (d.t3rs !== undefined) {
     if (TT.rsc > Date.now()) {
       TT.rsc = 0;
@@ -28088,10 +31511,11 @@ $('tr3').addEventListener('click', (e) => {
 });
 
 // ---------------- 3BLD trainer ----------------
-const TB = { cur: null, ses: [], all: 0 };
+const TB = { cur: null, ses: [], all: 0, bag: null };
 const TMN = { op: 'Old Pochmann', m2: 'M2', '3s': '3-Style', x: 'Custom buffer' };
 const tbT = () => cfg.tpt === 'c' ? 'c' : 'e';
 const tbBuf = (t) => t === 'e' ? cfg.eb : cfg.cb;
+const tbSig = () => tbT() + '|' + bmCur(tbT()) + '|' + pk(tbBuf(tbT()));
 const tbPool = (t) => (t === 'e' ? EP : CP).filter((n) => pk(n) !== pk(tbBuf(t)));
 
 function tbOK() {
@@ -28113,12 +31537,30 @@ function tbNext() {
     pair = m === '3s',
     L = TB.cur && TB.cur.t === t && TB.cur.m === m ? TB.cur.names.join(',') : '';
   let a = null;
-  for (let i = 0; i < 60; i++) {
-    const x = pair ? [rnd(P), rnd(P)] : [rnd(P)];
-    if (pair && pk(x[0]) === pk(x[1])) continue;
-    if (x.join(',') === L) continue;
-    a = x;
-    break;
+  if (cfg.tbo === 'b') {
+    // balanced: every letter (or pair) once before any of them repeats
+    const sig = tbSig();
+    if (!TB.bag || TB.bag.sig !== sig) TB.bag = { sig, seen: new Set() };
+    const seen = TB.bag.seen,
+      all = pair ? P.flatMap((x) => P.filter((y) => pk(x) !== pk(y)).map((y) => [x, y])) : P.map((n) => [n]);
+    let C = all.filter((x) => !seen.has(x.join(',')));
+    if (!C.length) {
+      seen.clear();
+      C = all;
+    }
+    if (C.length > 1) C = C.filter((x) => x.join(',') !== L);
+    if (C.length) {
+      a = rnd(C);
+      seen.add(a.join(','));
+    }
+  } else {
+    for (let i = 0; i < 60; i++) {
+      const x = pair ? [rnd(P), rnd(P)] : [rnd(P)];
+      if (pair && pk(x[0]) === pk(x[1])) continue;
+      if (x.join(',') === L) continue;
+      a = x;
+      break;
+    }
   }
   if (!a) a = pair ? [P[0], P[P.length - 1]] : [P[0]];
   TB.cur = { t, m, names: a, key: t + '|' + m + '|' + a.join(',') };
@@ -28187,6 +31629,10 @@ function tbRender() {
     v,
     l
   ]) => `<button data-tbm="${v}" class="${(cfg.tbon?'1':'0')===v?'on':''}">${l}</button>`).join('');
+  $('tbod').innerHTML = [['r', 'Random'], ['b', 'Balanced']].map(([
+    v,
+    l
+  ]) => `<button data-tbo="${v}" class="${(cfg.tbo==='b'?'b':'r')===v?'on':''}">${l}</button>`).join('');
   if (TT.st === 'idle' || !TB.cur) {
     if (!tbOK()) tbNext();
   }
@@ -28223,6 +31669,13 @@ $('trb').addEventListener('click', (e) => {
   }
   if (d.tbn !== undefined) {
     cfg.tbn = d.tbn === '1';
+    save();
+    tbRender();
+    return;
+  }
+  if (d.tbo !== undefined) {
+    cfg.tbo = d.tbo === 'b' ? 'b' : 'r';
+    TB.bag = cfg.tbo === 'b' && TB.cur ? { sig: tbSig(), seen: new Set([TB.cur.names.join(',')]) } : null;
     save();
     tbRender();
     return;
@@ -28264,8 +31717,8 @@ function trInit() {
   TB.cur = null;
   T3.ses = [];
   TB.ses = [];
-  T3.rev = 0;
-  T3.cs = 0;
+  T3.rev = cfg.t3aa ? 1 : 0;
+  T3.cs = cfg.t3ac ? 1 : 0;
   TT.rsc = 0;
   if (MODE === 'a3') {
     if (!cfg.t3i) {
@@ -28333,9 +31786,11 @@ function applyMode(m) {
     cfg.front = 'G';
     cfg.y3 = 1;
   }
-  if (!MODES[cfg.mode]) cfg.mode = 'wca';
+  if (!MODES[cfg.mode]) cfg.mode = 'rnd';
   cfg.bg = store.get('bg') || '';
-  log = store.get('log') || [];
+  rdMig();
+  log = loadLog();
+  seaUI();
   clearTimeout(ht);
   hold = 0;
   clearInterval(iv);
@@ -28360,7 +31815,7 @@ function applyMode(m) {
     $('ttl').textContent = '3×3 TRAINER';
     document.title = '3×3 Trainer';
     $('hint').textContent = 'Hold the start key, release when it turns green to start · press any key to stop';
-    $('alt').textContent = 'Complete 3×3 CFOP algorithm library: Cross, F2L (41 cases), 2-Look & 1-Look OLL (57 cases), 2-Look & 1-Look PLL (21 cases), and ZBLL (472 cases). Edit them, animate them, or add your own.';
+    $('alt').textContent = 'Complete 3×3 CFOP algorithm library: Cross, F2L (41 cases), 2-Look & 1-Look OLL (57 cases), 2-Look & 1-Look PLL (21 cases), COLL (40 cases), Summer and Winter Variation (27 cases each), and ZBLL (472 cases). Edit them, animate them, or add your own.';
   } else {
     $('ttl').textContent = '3BLD TRAINER';
     document.title = '3BLD Trainer';
@@ -28382,8 +31837,11 @@ function applyMode(m) {
   $('an').classList.remove('open');
   $('mo').hidden = true;
   $('mt').textContent = 'Show memo';
-  document.body.classList.remove('lgo');
-  pvSet(false); // cube preview starts closed in every mode   // memo view never carries over between modes
+  document.body.classList.remove('lgo', 'trso');
+  document.body.classList.toggle('tp', !!MODE && !TRM());
+  $('nbN').textContent = $('ttl').textContent;
+  pvSet(!!cfg.pvp, true); // cube preview: off by default, then remembers the last choice
+  lgSet(cfg.lgp !== false, true); // solve log: on by default
   aF = null;
   aD = null;
   aA = null;
@@ -28424,6 +31882,9 @@ const f2Scroller = (el) => {
 let f2Raf = 0;
 const f2Stick = () => {
   f2Raf = 0;
+  try {
+    alsPos();
+  } catch (e) {}
   document.querySelectorAll('.f2bar').forEach((bar) => {
     // pin the bar right under whatever stays on top: the panel's "Algorithms" header, or the page header on phone
     const sc = f2Scroller(bar),
@@ -28435,6 +31896,9 @@ const f2Stick = () => {
     else if (hd && getComputedStyle(hd).position === 'sticky')
       top = hd.offsetHeight + (parseFloat(getComputedStyle(hd).top) || 0);
     else top = 0;
+    // the floating "Algorithm settings" button pins itself at the same spot (top right): sit below it
+    const sw = bar.closest('#al') && bar.closest('#al').querySelector('#alsw');
+    if (sw && sw.classList.contains('on')) top += 6 + (sw.querySelector('#alst') || { offsetHeight: 36 }).offsetHeight + 6;
     bar.style.top = top + 'px';
     const
       base = isDoc ? 0 : sc.getBoundingClientRect().top + (sc.clientTop || 0),
@@ -28450,6 +31914,285 @@ document.addEventListener('scroll', f2Queue, true);
 addEventListener('resize', f2Queue);
 document.addEventListener('click', f2Queue);
 new MutationObserver(f2Queue).observe($('al'), { childList: true, subtree: true });
+
+// ===== Timer pages: bottom bar, solve log + cube preview panels, theme, import / export =====
+const lgSet = (o, keep) => {
+  o = !!o;
+  document.body.classList.toggle('lgoff', !o);
+  $('nbLg').classList.toggle('on', o);
+  if (!keep && cfg.lgp !== o) {
+    cfg.lgp = o;
+    save();
+  }
+  if (o) dl();
+};
+$('nbLg').onclick = () => {
+  if (isRun()) return;
+  lgSet(document.body.classList.contains('lgoff'));
+};
+$('nbPv').onclick = () => {
+  if (isRun()) return;
+  pvSet($('pvc').hidden);
+};
+$('nbSe').onclick = () => $('se').click();
+$('nbAb').onclick = () => $('ab').click();
+$('nbN').onclick = () => {
+  if (!isRun()) $('hm').click();
+};
+{
+  const navSync = () => {
+    $('nbSe').classList.toggle('on', $('ov').classList.contains('open'));
+    $('nbAb').classList.toggle('on', $('al').classList.contains('open'));
+  };
+  ['ov', 'al'].forEach((id) => new MutationObserver(navSync).observe($(id), { attributes: true, attributeFilter: ['class'] }));
+}
+function thSync() {
+  const t = THEMES[thIdx()],
+    nx = THEMES[(thIdx() + 1) % THEMES.length];
+  [['nbThI', 'nbTh'], ['thI', 'th']].forEach(([ii, bi]) => {
+    const i = $(ii), b = $(bi);
+    if (!i || !b) return;
+    i.innerHTML = t.ic;
+    b.title = t.n + ' theme: tap for ' + nx.n;
+    b.setAttribute('aria-label', 'Theme: ' + t.n);
+  });
+}
+$('nbTh').onclick = () => {
+  if (isRun()) return;
+  thNext();
+  save();
+  applyLook();
+  if (cur === 10) sec(10);
+};
+// cube preview: the cube picture scales with its panel
+function pvFit() {
+  const c = $('pvc');
+  if (!c || c.hidden) return;
+  const w = c.clientWidth,
+    h = c.clientHeight;
+  if (w < 40 || h < 40) return;
+  const bar = $('pvs').offsetHeight + 20,
+    cs = Math.max(48, Math.min(Math.round(w * .3), Math.floor((h - bar) / 2.5), 170));
+  $('pv').style.setProperty('--cs', cs + 'px');
+  $('pv').style.setProperty('--nw', Math.max(120, Math.floor((h - bar) * 1.3)) + 'px');
+}
+new ResizeObserver(pvFit).observe($('pvc'));
+
+// ---- Import / Export: one backup file with every setting, season and solve of this app on this device
+const IE_MAX = 4e6,
+  ieMsg = (t, bad) => {
+    const e = $('ies');
+    e.textContent = t;
+    e.style.color = bad ? 'var(--bad)' : '';
+  };
+let iePend = null;
+
+function ieBuild() {
+  try {
+    if (MODE) save(); // make sure the settings on screen are what gets exported
+  } catch (e) {}
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(APP)) data[k] = localStorage.getItem(k);
+  }
+  if (LEG) {
+    // data saved by older versions under un-prefixed keys: include it unless a prefixed copy exists
+    ['cfg', 'bg', 'log', 'slots', 'trt', 'trb'].forEach((n) => ['', 'c:'].forEach((p) => {
+      const k = p + n,
+        v = localStorage.getItem(k);
+      if (v !== null && !((APP + k) in data)) data[APP + k] = v;
+    }));
+  }
+  return { app: 'bldtrainer', v: 1, exported: new Date().toISOString(), data };
+}
+
+function ieParse(txt) {
+  let o;
+  try {
+    o = JSON.parse(txt);
+  } catch (e) {
+    return { err: 'That is not a valid backup: the text could not be read.' };
+  }
+  if (!isObj(o) || o.app !== 'bldtrainer' || !isObj(o.data)) return { err: 'That is not a BLD Trainer backup.' };
+  const d = {};
+  let n = 0,
+    skip = 0;
+  for (const k of Object.keys(o.data)) {
+    if (k === APP + 'cube_mode') continue;
+    const v = o.data[k];
+    if (typeof v !== 'string' || v.length > IE_MAX || !/^bldtrainer:[A-Za-z0-9:_.-]{1,100}$/.test(k)) {
+      skip++;
+      continue;
+    }
+    try {
+      JSON.parse(v);
+    } catch (e) {
+      skip++;
+      continue;
+    }
+    if (n >= 2000) {
+      skip++;
+      continue;
+    }
+    d[k] = v;
+    n++;
+  }
+  return n ? { d, n, skip } : { err: 'The backup does not contain any data.' };
+}
+
+// plain-words summary of what a backup holds, so the confirmation shows exactly what will be restored
+function ieSummary(d) {
+  const c = { cfg: 0, bg: 0, sea: 0, logs: 0, solves: 0, slots: 0, tr: 0, other: 0 };
+  Object.keys(d).forEach((k) => {
+    const n = k.slice(APP.length).replace(/^c:/, '');
+    let j = null;
+    try {
+      j = JSON.parse(d[k]);
+    } catch (e) {}
+    if (n === 'cfg') c.cfg++;
+    else if (n === 'bg') {
+      if (j) c.bg++;
+    } else if (n === 'seasons') c.sea += j && Array.isArray(j.list) ? j.list.length : 0;
+    else if (n === 'log' || /^log:s\d+$/.test(n)) {
+      c.logs++;
+      c.solves += Array.isArray(j) ? j.length : 0;
+    } else if (n === 'slots') c.slots++;
+    else if (n === 'trt' || n === 'trb') c.tr++;
+    else c.other++;
+  });
+  const t = [];
+  if (c.cfg) t.push(c.cfg + ' settings profile' + (c.cfg > 1 ? 's' : ''));
+  if (c.bg) t.push('background image');
+  if (c.sea) t.push(c.sea + ' season' + (c.sea > 1 ? 's' : ''));
+  if (c.logs) t.push(c.solves + ' solve' + (c.solves === 1 ? '' : 's'));
+  if (c.slots) t.push('saved slots');
+  if (c.tr) t.push('algorithm trainer data');
+  if (c.other) t.push(c.other + ' other');
+  return t.join(', ');
+}
+
+function ieApply(p) {
+  // a backup holding solves replaces the solves of that mode: the current logs / seasons are removed first
+  ['', 'c:'].forEach((pre) => {
+    const mine = (k) => k === APP + pre + 'seasons' || k === APP + pre + 'log' || k.startsWith(APP + pre + 'log:');
+    if (!Object.keys(p.d).some(mine)) return;
+    const del = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && mine(k)) del.push(k);
+    }
+    del.forEach((k) => localStorage.removeItem(k));
+  });
+  let bad = 0;
+  Object.keys(p.d).forEach((k) => {
+    try {
+      localStorage.setItem(k, p.d[k]);
+    } catch (e) {
+      bad++;
+    }
+  });
+  return bad;
+}
+
+const ieOpen = () => {
+  if (isRun()) return;
+  iePend = null;
+  $('iei').textContent = 'Import';
+  ieMsg('');
+  $('iem').hidden = false;
+};
+const ieClose = () => {
+  $('iem').hidden = true;
+  iePend = null;
+};
+$('nbIe').onclick = ieOpen;
+$('iex').onclick = ieClose;
+$('iem').onclick = (e) => {
+  if (e.target === $('iem')) ieClose();
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('iem').hidden) ieClose();
+});
+$('ied').onclick = () => {
+  const b = ieBuild(),
+    n = Object.keys(b.data).length,
+    a = document.createElement('a'),
+    u = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' }));
+  a.href = u;
+  a.download = 'bld-trainer-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+  ieMsg('Backup created (' + n + ' items). If nothing was saved, use "Copy backup text" instead.');
+};
+$('iecp').onclick = async () => {
+  const t = JSON.stringify(ieBuild());
+  try {
+    await navigator.clipboard.writeText(t);
+    ieMsg('Backup text copied. Paste it into a note or file to keep it.');
+  } catch (e) {
+    $('iet').value = t;
+    $('iet').select();
+    ieMsg('Copy this text (it is selected below) and keep it somewhere safe.');
+  }
+};
+$('iefl').onchange = () => {
+  const f = $('iefl').files && $('iefl').files[0];
+  if (!f) return;
+  if (f.size > 12e6) {
+    ieMsg('That file is too large to be a backup.', 1);
+    return;
+  }
+  const r = new FileReader();
+  r.onload = () => {
+    $('iet').value = String(r.result || '');
+    iePend = null;
+    $('iei').textContent = 'Import';
+    ieMsg('File loaded. Press Import to restore it.');
+  };
+  r.onerror = () => ieMsg('The file could not be read.', 1);
+  r.readAsText(f);
+};
+$('iet').oninput = () => {
+  iePend = null;
+  $('iei').textContent = 'Import';
+};
+$('iei').onclick = () => {
+  const p = ieParse($('iet').value.trim());
+  if (p.err) {
+    ieMsg(p.err, 1);
+    iePend = null;
+    $('iei').textContent = 'Import';
+    return;
+  }
+  if (iePend !== $('iet').value) {
+    iePend = $('iet').value;
+    $('iei').textContent = 'Confirm import';
+    ieMsg('Ready to restore ' + p.n + ' stored items (' + ieSummary(p.d) + ')' + (p.skip ? '; ' + p.skip + ' unreadable item(s) in the file will be skipped' : '') + '. This replaces the matching settings, seasons and solves on this device. Press "Confirm import" to continue.');
+    return;
+  }
+  const bad = ieApply(p);
+  iePend = null;
+  $('iei').textContent = 'Import';
+  ieMsg(bad ? 'Restored with ' + bad + ' item(s) that did not fit in storage. Reloading…' : 'Backup restored. Reloading…', !!bad);
+  setTimeout(() => location.reload(), 900);
+};
+
+// dialogs follow the visible area, so the on-screen keyboard (which can cover the bottom of the page) never hides their buttons
+if (window.visualViewport) {
+  const vv = window.visualViewport,
+    fitDlg = () =>
+      document.querySelectorAll('.iem').forEach((m) => {
+        m.style.top = vv.offsetTop + 'px';
+        m.style.height = vv.height + 'px';
+        m.style.bottom = 'auto';
+      });
+  vv.addEventListener('resize', fitDlg);
+  vv.addEventListener('scroll', fitDlg);
+  fitDlg();
+}
 
 try {
   applyMode(MODE);
