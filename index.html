@@ -3552,6 +3552,8 @@ body.tp #lgd .st > div { padding: 6px 8px; }
 body.tp .lgrow { justify-content: space-between; margin: 10px 0 6px; }
 body.tp #lgd thead th { position: sticky; top: -8px; background: color-mix(in srgb,var(--sf) var(--op,100%),transparent); z-index: 1; }
 body.tp.lgoff #lgd { display: none; }
+/* with the solve log off, the cube preview keeps its own size and place instead of growing into the log's space */
+body.tp.lgoff #tpl #fp { flex: 0 0 calc(42% - 4px); margin-left: auto; }
 body.tp #fp {
   position: static;
   flex: 1 1 42%;
@@ -3573,6 +3575,10 @@ body.tp #fp .card {
   box-shadow: none;
 }
 body.tp #pv .net { max-width: var(--nw,100%); margin: 0 auto; }
+/* the 3D cube gets a little more room than its box, and the hint line sits below it with clear spacing from the cube and from the bottom edge */
+body.tp #pv .sc:not(.net) { height: calc(var(--cs,140px) * 2.7); }
+body.tp #pv > .mu { margin: 10px 0 0; padding: 0 4px; line-height: 1.3; }
+body.tp #fp .card { padding-bottom: 14px; }
 body.tp:not(.pvon) #fp { display: none; }
 body.tp.lgoff:not(.pvon) #tpl { display: none; }
 
@@ -3627,7 +3633,6 @@ body.tp #nb button.nm {
   body.tp #tpl #lgd { flex: 0 0 calc(58% - 4px); height: 100%; }
   body.tp #tpl #fp { flex: 0 0 calc(42% - 4px); height: 100%; }
   body.tp:not(.pvon) #fp { display: flex; visibility: hidden; pointer-events: none; }
-  body.tp.lgoff.pvon #tpl #fp { flex: 1 1 100%; }
   body.tp #fp .card { overflow: hidden; height: 100%; }
 }
 
@@ -5464,6 +5469,7 @@ function pv() {
   pvc2();
   $('pv').innerHTML = cubeHtml(SM);
   if (cfg.view === '3d') vis();
+  pvFit();
 }
 
 let dg = null;
@@ -31971,8 +31977,10 @@ function pvFit() {
   const w = c.clientWidth,
     h = c.clientHeight;
   if (w < 40 || h < 40) return;
-  const bar = $('pvs').offsetHeight + 20,
-    cs = Math.max(48, Math.min(Math.round(w * .3), Math.floor((h - bar) / 2.5), 170));
+  const hint = $('pv').querySelector('.mu'),
+    hh = hint && hint.offsetParent !== null ? hint.offsetHeight + 26 : 0, // the hint line and its spacing are part of the layout
+    bar = $('pvs').offsetHeight + 20 + hh,
+    cs = Math.max(48, Math.min(Math.round(w * .3), Math.floor((h - bar) / (hh ? 2.7 : 2.5)), 170));
   $('pv').style.setProperty('--cs', cs + 'px');
   $('pv').style.setProperty('--nw', Math.max(120, Math.floor((h - bar) * 1.3)) + 'px');
 }
